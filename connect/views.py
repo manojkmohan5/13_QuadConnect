@@ -82,7 +82,7 @@ def home(request):
     return render(request, "connect/home.html", context)
 
 
-@login_not_required  # public: Google's sign-in screen links here (P1-A5)
+@login_not_required  # public: read before having an account (P1-A5)
 def privacy(request):
     """What QuadConnect keeps about a user, and why. Public, because people
     read it before they have an account."""

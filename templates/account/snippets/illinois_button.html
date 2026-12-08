@@ -1,0 +1,20 @@
+{% load socialaccount %}
+{% comment %}
+"Log in with your Illinois NetID", on the login page and the home page: the
+only way in for students. A POST form, so the browser goes straight to the
+university's Microsoft login with no page in between, and a plain link
+cannot start a login. allauth adds ?next= from the current URL, so the
+student comes back to the page they wanted. Without a Microsoft client
+(MICROSOFT_CLIENT_ID in .env) allauth lists no provider, and the page says
+so; production settings refuse to start without one.
+{% endcomment %}
+{% get_providers as socialaccount_providers %}
+{% if socialaccount_providers %}
+  <form class="sso" method="post" action="{% provider_login_url 'microsoft' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary">Log in with your Illinois NetID</button>
+  </form>
+{% else %}
+  <p class="message message-error">Login is not set up on this copy of QuadConnect:
+    MICROSOFT_CLIENT_ID is missing from .env.</p>
+{% endif %}

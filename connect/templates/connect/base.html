@@ -120,10 +120,8 @@ them first; the <noscript> rule below shows them when there is no script.
           <button type="submit">Log out</button>
         </form>
       {% else %}
-        <a href="{% url 'account_login' %}"
-           {% if u == 'account_login' %}class="active" aria-current="page"{% endif %}>Log in</a>
-        <a class="signup" href="{% url 'account_signup' %}"
-           {% if u == 'account_signup' %}aria-current="page"{% endif %}>Sign up</a>
+        <a class="login" href="{% url 'account_login' %}"
+           {% if u == 'account_login' %}aria-current="page"{% endif %}>Log in</a>
       {% endif %}
     </div>
     {% endwith %}

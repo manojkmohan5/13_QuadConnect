@@ -228,7 +228,9 @@ def build(logs, days, end, before=()):
     return kpis, charts, top, costly
 
 
-@user_passes_test(lambda user: user.is_staff)  # the page shows what other students searched for
+# Staff only: the page shows what other students searched for. Signed out, the
+# staff password login (/admin/login/), as students have none.
+@user_passes_test(lambda user: user.is_staff, login_url="admin:login")
 def analytics(request):
     try:
         days = int(request.GET.get("days", 30))

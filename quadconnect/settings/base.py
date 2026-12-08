@@ -66,11 +66,11 @@ INSTALLED_APPS = [
     "whitenoise.runserver_nostatic",
     "django.contrib.staticfiles",
 
-    # Accounts (P1-A5): username/password and Google sign-in.
+    # Accounts: the University of Illinois login (Microsoft Entra ID).
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
-    "allauth.socialaccount.providers.google",
+    "allauth.socialaccount.providers.microsoft",
 
     # QuadConnect domain app: the verified connection lifecycle.
     "connect",
@@ -172,48 +172,55 @@ MEDIA_ROOT = env("DJANGO_MEDIA_ROOT", default=BASE_DIR / "media")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
-# --- Accounts (P1-A5) -----------------------------------------------------
-# django-allauth runs both ways in: a username or email with a password, and
-# Google. Every page needs a login unless its view is marked
-# @login_not_required (connect/middleware.py); those that are: the home page,
-# the privacy page, the public API (/api/summary/), and allauth's sign-in pages.
+# --- Accounts -------------------------------------------------------------
+# Students log in only with their University of Illinois account: the
+# university's Microsoft Entra ID sign-in, through django-allauth. The first
+# login creates the QuadConnect account. There is no sign-up form, password or
+# password reset for students: with SOCIALACCOUNT_ONLY, allauth serves none of
+# those pages. Course staff log in with a password on the admin's own page,
+# /admin/login/ (quadconnect/urls.py). Every page needs a login unless its view
+# is marked @login_not_required (connect/middleware.py); those that are: the
+# home page, the privacy page, the public API (/api/summary/), and the login
+# pages.
 AUTHENTICATION_BACKENDS = [
-    "django.contrib.auth.backends.ModelBackend",          # username + password, admin
-    "allauth.account.auth_backends.AuthenticationBackend",  # email login, Google
+    "django.contrib.auth.backends.ModelBackend",          # staff password, /admin/login/
+    "allauth.account.auth_backends.AuthenticationBackend",  # Illinois login
 ]
 LOGIN_URL = "account_login"
 LOGIN_REDIRECT_URL = "connect:home"
 LOGOUT_REDIRECT_URL = "connect:home"
 
-ACCOUNT_LOGIN_METHODS = {"username", "email"}
-ACCOUNT_SIGNUP_FIELDS = ["username*", "email*", "password1*", "password2*"]
-# No mail server: addresses are not verified by email, and no email is sent.
+SOCIALACCOUNT_ONLY = True
+# No mail server: nothing is emailed (SOCIALACCOUNT_ONLY requires this too).
 ACCOUNT_EMAIL_VERIFICATION = "none"
-ACCOUNT_FORMS = {"login": "connect.forms.LoginForm"}  # no "Forgot your password?"
 ACCOUNT_ADAPTER = "connect.adapters.AccountAdapter"  # visitor IP behind the proxy
+SOCIALACCOUNT_ADAPTER = "connect.adapters.SocialAccountAdapter"  # illinois.edu only
+# The university vouches for its own addresses (VERIFIED_EMAIL below), so an
+# Illinois login opens the account that already has that address, such as a
+# seeded student's, rather than failing on a duplicate address.
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
 
-# A Google sign-in never opens an existing account just because the email
-# addresses match (SOCIALACCOUNT_EMAIL_AUTHENTICATION stays off): addresses
-# here are never verified, so whoever registered an address first would get
-# its owner's Google sign-in, and the seeded students' addresses are made
-# up. allauth asks such a user to log in first and connect Google instead.
-
-# The Google client comes from the environment (.env), never the database:
-# db.sqlite3 is committed to a public repository. Without GOOGLE_CLIENT_ID the
-# provider has no app, and the "Continue with Google" button is not shown.
+# The client comes from the environment (.env), never the database:
+# db.sqlite3 is committed to a public repository. Without MICROSOFT_CLIENT_ID
+# the provider has no app, and the login page says login is not set up.
 SOCIALACCOUNT_PROVIDERS = {
-    "google": {
-        "SCOPE": ["profile", "email"],
-        # select_account: Google always asks which account, so a shared
-        # computer never signs the next person in as the last one.
-        "AUTH_PARAMS": {"access_type": "online", "prompt": "select_account"},
+    "microsoft": {
+        # The University of Illinois directory only: no personal Microsoft
+        # accounts, no other organisation's.
+        "TENANT": env("MICROSOFT_TENANT_ID", default="44467e6f-462c-4ea2-823f-7800de5434e3"),
+        "SCOPE": ["User.Read"],  # the student's own name and address, nothing else
+        # select_account: Microsoft always asks which account, so a shared
+        # computer never logs the next person in as the last one.
+        "AUTH_PARAMS": {"prompt": "select_account"},
         "OAUTH_PKCE_ENABLED": True,
+        "VERIFIED_EMAIL": ["illinois.edu"],
+        "EMAIL_AUTHENTICATION": True,
     },
 }
-if env("GOOGLE_CLIENT_ID"):
-    SOCIALACCOUNT_PROVIDERS["google"]["APPS"] = [{
-        "client_id": env("GOOGLE_CLIENT_ID"),
-        "secret": env("GOOGLE_CLIENT_SECRET", required=True),
+if env("MICROSOFT_CLIENT_ID"):
+    SOCIALACCOUNT_PROVIDERS["microsoft"]["APPS"] = [{
+        "client_id": env("MICROSOFT_CLIENT_ID"),
+        "secret": env("MICROSOFT_CLIENT_SECRET", required=True),
         "key": "",
     }]
 

@@ -1,15 +1,16 @@
 {% extends "connect/base.html" %}
 {% comment %}
-Log in (P1-A5). Replaces django-allauth's account/login.html: the same form
-(username or email, password, remember me) in the site's own layout, with
-"Continue with Google" above it. allauth's LoginView handles the POST and,
-on success, returns the user to ?next= or to the home page.
+Log in. Replaces django-allauth's account/login.html. Students have one way
+in, their University of Illinois account (account/snippets/illinois_button.html),
+and their first login creates their QuadConnect account, so there is no
+sign-up page and no password. Course staff log in with a password on the
+admin's own page, linked at the bottom.
 
 The page is one card over the campus photograph (body.scene-page). The
 heading is inside the card, so no text sits on the photograph.
 {% endcomment %}
 
-{% block title %}{% if form.errors %}Error: {% endif %}Log in - QuadConnect{% endblock %}
+{% block title %}Log in - QuadConnect{% endblock %}
 {% block body_class %} scene-page{% endblock %}
 {% block main_class %} class="narrow"{% endblock %}
 {% block page_header %}{% endblock %}
@@ -17,35 +18,13 @@ heading is inside the card, so no text sits on the photograph.
 {% block content %}
   <section class="card auth" aria-labelledby="auth-title" data-enter>
     <h1 class="page" id="auth-title">Log in</h1>
-    <p class="sub">New to QuadConnect? <a href="{{ signup_url }}">Sign up</a>.</p>
+    <p class="sub">QuadConnect is for University of Illinois students. Log in with your
+      NetID on the university's Microsoft login page. The first time, this creates your
+      QuadConnect account.</p>
 
-    {% include "account/snippets/google_button.html" %}
+    {% include "account/snippets/illinois_button.html" %}
 
-    {% if form.errors %}
-      <div class="messages">
-        <p class="message message-error" role="alert">
-          {% if form.non_field_errors %}
-            {{ form.non_field_errors|join:" " }}
-          {% else %}
-            You are not logged in yet. Fix the fields marked below and try again.
-          {% endif %}
-        </p>
-      </div>
-    {% endif %}
-
-    {# novalidate: the server's messages say how to fix each field. #}
-    <form class="form" method="post" action="{% url 'account_login' %}" novalidate>
-      {% csrf_token %}
-      {% for field in form %}
-        <div class="field{% if field.widget_type == 'checkbox' %} field-check{% endif %}">
-          {{ field.as_field_group }}
-        </div>
-      {% endfor %}
-      {{ redirect_field }}
-      <div class="actions">
-        <button type="submit">Log in</button>
-      </div>
-    </form>
+    <p class="staff-login">Course staff? <a href="{% url 'admin:login' %}">Staff login</a></p>
   </section>
 {% endblock %}
 

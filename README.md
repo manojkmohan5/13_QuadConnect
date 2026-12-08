@@ -49,9 +49,11 @@ python manage.py seed_demo_data
 python manage.py runserver
 ```
 
-Open <http://127.0.0.1:8000/>, and log in as `tester` (see [Admin](#admin))
-or sign up. Run the test suite with `python manage.py test connect` (243
-tests).
+Open <http://127.0.0.1:8000/>. Students log in with their Illinois NetID once
+`MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET` are in `.env` (see
+[Illinois login](#illinois-login)); course staff log in as `tester` on
+<http://127.0.0.1:8000/admin/login/> (see [Admin](#admin)). Run the test suite
+with `python manage.py test connect` (258 tests).
 
 Since P1-A6, `requirements.txt` also installs `torch` and `transformers` for the
 local language model, and since P1-A9 `sentence-transformers` for the embedding
@@ -94,13 +96,70 @@ python manage.py createsuperuser
 
 The seed data also ships two superusers, both with password `uiuc12345`:
 `mohitg2` and `tester`. (P1-A1 named a different one in two places, so both
-exist.)
+exist.) Staff log in with a password only on the admin's own page,
+`/admin/login/`; it then opens every page of the site, `/analytics/` included.
+Students have no password.
+
+---
+
+## Illinois login
+
+Students log in only with their **University of Illinois account**: the
+university's Microsoft Entra ID sign-in, through django-allauth's Microsoft
+provider. There is no sign-up form, no student password and no Google
+sign-in (`SOCIALACCOUNT_ONLY` in [`settings/base.py`](quadconnect/settings/base.py)).
+
+- **The first login creates the account.** "Log in with your Illinois NetID",
+  on the login page and the home page, sends the browser to the university's
+  Microsoft login (`login.microsoftonline.com/<university tenant>`, with PKCE
+  and the account picker). On the way back, the site reads the student's
+  Microsoft Graph profile (scope `User.Read` only) and creates the account,
+  named after the NetID. A new student then sets up their profile first.
+- **Name and NetID are locked.** The profile form shows the name (given name
+  and surname from the university's directory) and the NetID (the part of
+  `NetID@illinois.edu` before the @), disabled, so they cannot be changed, and
+  Django ignores any value sent for them. Each login brings the directory's
+  current name to the profile, and such a profile is marked verified.
+- **Illinois accounts only.** The app is registered in the university's
+  directory alone (single tenant), and a login whose user name is not
+  `@illinois.edu`, such as a guest from another school, is refused.
+- **Existing accounts.** The university vouches for its own addresses, so a
+  login as `NetID@illinois.edu` opens the account that already has that
+  address, a seeded student's for example, rather than making a second one.
+- **What is kept** of the Graph profile: `id`, `displayName`, `givenName`,
+  `surname`, `mail` and `userPrincipalName` (`KEPT` in
+  [`connect/adapters.py`](connect/adapters.py)). allauth also asks for phone
+  numbers and job title; they are dropped before anything is saved. The
+  privacy page says the same.
+- **Staff** (`tester`, `mohitg2`) log in with a password on `/admin/login/`,
+  which accepts staff accounts only. Wrong passwords count against allauth's
+  rate limit (5 per account in 5 minutes, 10 per IP address a minute).
+  Signed out, `/analytics/` goes there.
+
+**Setup.** The app is registered in the University of Illinois directory
+(Azure portal → App registrations): single tenant, Microsoft Graph `User.Read`
+(delegated). Its redirect URIs are
+`https://manojkmohan43.pythonanywhere.com/accounts/microsoft/login/callback/`
+and the same path on `http://127.0.0.1` and `http://localhost`, ports 8000,
+8001 and 8002. Its client ID and a client secret go in `.env` as
+`MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET`, never in the database,
+which is committed; `MICROSOFT_TENANT_ID` defaults to the university's
+directory. Without a client, the login page says login is not set up, and
+production settings refuse to start. The university lets students consent to
+`User.Read` themselves, so the first login asks each student once, with no
+admin approval. The client secret expires on 8 December 2027: add a new one
+under **Certificates & secrets** before then.
+
+Tests: [`connect/tests_a5.py`](connect/tests_a5.py) plays Microsoft's side of
+the login (the token and the Graph profile are mocked), and
+[`connect/tests_onboarding.py`](connect/tests_onboarding.py) checks the locked
+name and NetID.
 
 ---
 
 ## P1-A10: AI analytics dashboard
 
-**Live:** <https://manojkmohan43.pythonanywhere.com/analytics/>, staff only: log in as `mohitg2` / `uiuc12345`.
+**Live:** <https://manojkmohan43.pythonanywhere.com/analytics/>, staff only: log in as `mohitg2` / `uiuc12345` on the login page it opens.
 
 `/analytics/` monitors **Ask in plain English** in three sections. Each card is titled with the
 question it answers:
@@ -164,16 +223,16 @@ Then each student, on the Meet page or the match page
 seen only by the students in it and by staff (`Match.objects.visible_to`).
 Staff see every match, and the sign-ups (`MatchRequest`) in Django Admin.
 
-**Try it** with two accounts in two browser windows (one of them private).
+**Try it** with two Illinois accounts, a teammate's for example, in two
+browser windows (one of them private).
 Give both profiles an interest and a weekend time in common, then sign up on
 Meet in both: the second sign-up makes the match. Check-in opens only near
 the meetup's time; staff can move a match's time in Django Admin to try it
 sooner.
 
-**Not yet:** email or push notices (there is no mail server), proof that a
-student is at the venue (check-in is on trust; the shared code helps them
-find each other), and UIUC sign-in with Microsoft Entra, planned for the
-last stage.
+**Not yet:** email or push notices (there is no mail server), and proof
+that a student is at the venue (check-in is on trust; the shared code helps
+them find each other).
 
 ## The interface, rebuilt
 
@@ -392,6 +451,11 @@ XL models. Without it, suggestions are saved as "not checked", nothing is
 sent anywhere, and the notebook skips its XL category.
 
 ## P1-A5 features
+
+> Since December 2026, students log in only with their Illinois account (see
+> [Illinois login](#illinois-login)): Google sign-in, the sign-up form and
+> student passwords are gone, and staff use `/admin/login/`. The parts below
+> describe P1-A5 as it was submitted.
 
 Built on `feature/p1-a5`, cut from `main` after P1-A4. Tests are in
 [`connect/tests_a5.py`](connect/tests_a5.py). The public API, its Vega-Lite
@@ -918,10 +982,10 @@ followed, and what any other host would need:
    the site is served over HTTPS. That flag also makes Django trust the host's
    `X-Forwarded-Proto` header. Without it, Django thinks requests arrive over
    `http`, so the chart specs would send an HTTPS page to `http://` data,
-   which browsers block, and Google sign-in would send Google an `http://`
-   callback address that is not registered. For Google sign-in, also set
-   `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (see
-   [P1-A5, Part 2](#part-2-continue-with-google)).
+   which browsers block, and the Illinois login would send Microsoft an
+   `http://` callback address that is not registered. Also set
+   `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET` (see
+   [Illinois login](#illinois-login)).
 4. `python manage.py collectstatic --noinput`, then
    `python manage.py check --deploy`.
 5. The WSGI application `quadconnect.wsgi:application`, which defaults to the
@@ -938,9 +1002,9 @@ followed, and what any other host would need:
 Two things to check on the host:
 
 - **Outbound HTTPS to `opentdb.com`**, for the icebreakers, and to
-  `*.googleapis.com`, where Google sign-in checks the code Google sends back.
-  PythonAnywhere's free plan only reaches sites on its allowlist, and both
-  are on it. Without opentdb.com, the icebreakers page says the questions
+  `login.microsoftonline.com` and `graph.microsoft.com`, where the Illinois
+  login trades Microsoft's code for the student's profile. PythonAnywhere's
+  free plan only reaches sites on its allowlist, and all three are on it. Without opentdb.com, the icebreakers page says the questions
   could not be loaded, and the rest of the site works.
 - **Memory:** a worker uses about 90 MB with the site loaded, and about 170 MB
   once it has drawn chart images, because vl-convert's renderer starts with
@@ -998,10 +1062,10 @@ so CI never downloads a model; the tests replace both):
 5. `verify_constraints`, then the test suite (`manage.py test connect`)
 6. `check --deploy` and `collectstatic` with production settings
 7. a smoke test that boots the production build:
-   - signed out, 18 URLs: the public ones open, pages redirect to the login
-     page, and APIs answer `401`;
-   - it then logs in as `tester` through the login form, as a browser
-     would;
+   - signed out, 19 URLs: the public ones open, sign-up and password reset
+     are gone (`404`), pages redirect to the login page, and APIs answer `401`;
+   - it then logs in as `tester` through the staff login form
+     (`/admin/login/`), as a browser would;
    - signed in, it checks the status and Content-Type of 34 URLs, at least
      one for every route;
    - it also checks the hashed stylesheet's `immutable` cache header and the
@@ -1030,8 +1094,9 @@ Copy `.env.example` → `.env`. `.env` is gitignored and must never be committed
 | `DJANGO_SETTINGS_MODULE` | Which settings module to load. |
 | `DJANGO_ALLOWED_HOSTS` | Comma-separated. Required in production. |
 | `DJANGO_SECURE_SSL` | `1` behind TLS: HSTS, SSL redirect, secure cookies. |
-| `GOOGLE_CLIENT_ID` | Google OAuth client ID. Required in production. In development, leave it empty to hide "Continue with Google". |
-| `GOOGLE_CLIENT_SECRET` | That client's secret. Required when `GOOGLE_CLIENT_ID` is set. |
+| `MICROSOFT_CLIENT_ID` | The Illinois login's app (client) ID. Required in production. Empty in development, the login page says login is not set up. |
+| `MICROSOFT_CLIENT_SECRET` | That app's client secret. Required when `MICROSOFT_CLIENT_ID` is set. |
+| `MICROSOFT_TENANT_ID` | Optional: the directory to log in to. Default: the University of Illinois's. |
 | `DJANGO_DB_PATH` | Optional: the SQLite file to use. Unset, the committed `db.sqlite3`; the live site keeps its own outside the repository. |
 | `DJANGO_MEDIA_ROOT` | Optional: where profile photos are kept. Unset, `media/` here (git ignores it); the live site keeps them outside the repository. |
 | `MAPS_API_KEY` | Placeholder for the Screen 8 campus map. Dummy value. |
@@ -1083,20 +1148,19 @@ Copy `.env.example` → `.env`. `.env` is gitignored and must never be committed
 | `/api/icebreakers/` | `connect:api-icebreakers` | FBV, `JsonResponse`; calls Open Trivia DB | A4 |
 | `/vega-lite/<chart>.vl.json` | `connect:vega-spec` | FBV, `JsonResponse` | A4 |
 | `/vega-lite/<chart>.png`, `.jpg` | `connect:vega-image` | FBV, `image/png` or `image/jpeg` | A4 |
-| `/accounts/login/` | `account_login` | django-allauth, template `account/login.html` | A5 |
-| `/accounts/signup/` | `account_signup` | django-allauth, template `account/signup.html` | A5 |
+| `/accounts/login/` | `account_login` | django-allauth, template `account/login.html`: the Illinois login | A5 |
 | `/accounts/logout/` | `account_logout` | django-allauth, POST to log out | A5 |
-| `/accounts/google/login/` | `google_login` | django-allauth, POST: sends the browser to Google | A5 |
-| `/accounts/google/login/callback/` | `google_callback` | django-allauth: Google sends the browser back here | A5 |
-| `/admin/` | — | Django Admin | A1 |
+| `/accounts/microsoft/login/` | `microsoft_login` | django-allauth, POST: sends the browser to the university's Microsoft login | Illinois login |
+| `/accounts/microsoft/login/callback/` | `microsoft_callback` | django-allauth: Microsoft sends the browser back here | Illinois login |
+| `/admin/` | — | Django Admin; `/admin/login/` is the staff password login | A1 |
 
 Every route of the app is named and namespaced under `connect`, so templates
 reverse them with `{% url 'connect:match-list' %}` rather than hard-coding
-paths. `/accounts/` holds the rest of allauth's pages too (password change,
-connected accounts); the table lists the ones the site links to.
+paths. `/accounts/` holds a few more of allauth's pages (connected accounts,
+login errors); the table lists the ones the site uses.
 
 **Access (since P1-A5).** Every route needs a login except `/`, `/privacy/`,
-`/api/summary/` and the sign-in pages under `/accounts/`. `/admin/` has its
+`/api/summary/` and the login pages under `/accounts/`. `/admin/` has its
 own login, for staff.
 
 ---
@@ -1113,7 +1177,7 @@ own login, for staff.
 ├── rag/                          P1-A8 (not Django): rag_system.ipynb, rag_analysis.md, README, requirements, data/, results/
 ├── db.sqlite3                    committed: seed data only (P1-A4 deploys it)
 ├── templates/                    site-wide templates
-│   ├── account/                  login, sign-up and logout pages (allauth)
+│   ├── account/                  login and logout pages, the Illinois login button (allauth)
 │   └── allauth/                  puts allauth's other pages in base.html
 ├── ruff.toml                     lint rules, shared by CI and local runs
 ├── .github/workflows/deploy.yml  CI: the one "Deploy / test" check
@@ -1158,7 +1222,7 @@ own login, for staff.
     ├── ai_venues.py              the external API that checks venue suggestions
     ├── tests.py                  45 tests, one class per P1-A3 section
     ├── tests_a4.py               42 tests, one class per P1-A4 part
-    ├── tests_a5.py               25 tests: access, navigation, accounts, Google
+    ├── tests_a5.py               23 tests: access, navigation, the staff login, the Illinois login
     ├── tests_a6.py               61 tests: the local model's pipeline, the API check, hygiene
     ├── tests_a9.py               37 tests: the embedding step, the time limit and the page (Part 1); the request check (Part 3)
     ├── urls.py                   all routes named

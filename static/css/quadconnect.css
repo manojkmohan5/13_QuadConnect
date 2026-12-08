@@ -335,9 +335,9 @@ nav.site .menu a { border-radius: 8px; }
 .account a:hover,
 .account button:hover { color: var(--ink); background: var(--raised); }
 .account a.active { color: var(--ink); font-weight: 600; }
-/* Sign up is the one orange thing in the header. */
-.account a.signup { background: var(--orange); color: var(--ink); font-weight: 600; padding: 0 16px; }
-.account a.signup:hover { background: var(--orange-hover); color: var(--ink); }
+/* Log in is the one orange thing in the header. */
+.account a.login { background: var(--orange); color: var(--ink); font-weight: 600; padding: 0 16px; }
+.account a.login:hover { background: var(--orange-hover); color: var(--ink); }
 /* Signed in: the face and "Signed in as" are one link, to your profile. */
 .account a.me { gap: 10px; height: auto; min-height: 44px; min-width: 0; padding: 4px 12px 4px 4px; }
 .account .me .who { display: block; }
@@ -923,6 +923,14 @@ ol.steps.grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%),
   background: var(--card);
   color: var(--ink);
 }
+/* Name and NetID from the Illinois login: read-only, so tinted, but at full
+   contrast (ink on --raised, 12:1). iOS Safari would otherwise fade the text. */
+.form input:disabled {
+  background: var(--raised);
+  cursor: not-allowed;
+  opacity: 1;
+  -webkit-text-fill-color: var(--ink);
+}
 .filter a.clear { font-size: 14px; color: var(--ink-2); margin-left: 4px; }
 .filter input[type="number"] { width: 96px; }
 /* A set of choices, or the pager: quiet pills. The current one is filled;
@@ -1052,30 +1060,10 @@ form[aria-busy="true"] button:disabled { opacity: 0.55; cursor: progress; }
   .spinner { animation: none; border-color: var(--orange); border-right-color: var(--orange-soft); }
 }
 
-/* --- Sign-in pages (P1-A5) ------------------------------------------------ */
-/* "Continue with Google", after Google's own button: white, grey border,
-   the four-colour G. #1f1f1f on white is 16.5:1; the border 4.5:1. */
-.btn-google {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 16px;
-  background: #ffffff;
-  color: #1f1f1f;
-  border: 1px solid #747775;
-  border-radius: 999px;
-  font: 600 15px var(--font);
-  cursor: pointer;
-  transition: background-color 150ms var(--ease);
-}
-.btn-google:hover { background: var(--raised); }
-.btn-google svg { width: 18px; height: 18px; flex: none; }
-.or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; margin: 16px 0; }
-.or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
-.auth .form button { width: 100%; }
+/* --- Login page ----------------------------------------------------------- */
+/* The Illinois login button fills the card; the staff link is small print. */
+.auth .sso .btn { width: 100%; }
+.auth .staff-login { margin: 20px 0 0; color: var(--muted); font-size: 14px; }
 .auth { padding: 32px; }
 .auth h1.page { font-size: 28px; }
 .auth p.sub { margin-bottom: 20px; }
@@ -1362,7 +1350,7 @@ footer.site a { color: var(--ink-2); }
   .brand img { width: 28px; height: 28px; }
   .account { gap: 4px; }
   .account a { padding: 0 10px; }
-  .account a.signup { padding: 0 12px; }
+  .account a.login { padding: 0 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

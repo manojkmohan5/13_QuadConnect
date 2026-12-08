@@ -15,25 +15,22 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from allauth.account import views as account_views
-from allauth.account.decorators import secure_admin_login
 from django.contrib import admin
 from django.contrib.auth.decorators import login_not_required
 from django.urls import include, path
 
-from connect.onboarding import SignupView
+from connect.forms import StaffLoginForm
 
-# The admin signs in through allauth's login page, so it gets the same
-# failed-login rate limit (P1-A5).
-admin.site.login = secure_admin_login(admin.site.login)
+# Course staff log in with a password here, on the admin's own page;
+# students only ever use the Illinois login. Rate-limited like allauth's.
+admin.site.login_form = StaffLoginForm
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     # Log out is public, so "Log out" in a tab whose session has expired
     # lands on the home page, not on the login form.
     path('accounts/logout/', login_not_required(account_views.logout), name='account_logout'),
-    # allauth's sign-up, answering a double click with the form, not a 500.
-    path('accounts/signup/', SignupView.as_view(), name='account_signup'),
-    # Log in, sign up and Google sign-in (django-allauth, P1-A5).
+    # The login page and the University of Illinois login (django-allauth).
     path('accounts/', include('allauth.urls')),
     path('', include('connect.urls')),
 ]

@@ -30,8 +30,7 @@ stylesheet), always over a solid enough layer of Illini blue to read.
             <a class="btn btn-primary" href="{% url 'connect:meet' %}">Meet someone this weekend</a>
             <a class="btn btn-secondary" href="{% url 'connect:student-list' %}">Browse students</a>
           {% else %}
-            <a class="btn btn-primary" href="{% url 'account_signup' %}">Sign up</a>
-            <a class="btn btn-secondary" href="{% url 'account_login' %}">Log in</a>
+            {% include "account/snippets/illinois_button.html" %}
           {% endif %}
         </div>
         <p class="credit">{% include "connect/_photo_credit.html" %}</p>
@@ -83,8 +82,8 @@ stylesheet), always over a solid enough layer of Illini blue to read.
   <h2 class="section">How it works</h2>
   <ol class="grid steps" role="list" data-enter-list>
     <li class="card">
-      <h3 class="card-title">Sign in</h3>
-      <p>With your Google account, or a username and password.</p>
+      <h3 class="card-title">Log in</h3>
+      <p>With your Illinois NetID. The first time creates your account.</p>
     </li>
     <li class="card">
       <h3 class="card-title">Tell us what you like</h3>

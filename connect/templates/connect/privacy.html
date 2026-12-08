@@ -1,9 +1,9 @@
 {% extends "connect/base.html" %}
 {% comment %}
-Privacy notice (P1-A5). Public: Google's sign-in screen links here, and
-people read it before they have an account. Keep it true to the code: what
-a Google sign-in stores is set by SOCIALACCOUNT_PROVIDERS in settings/base.py
-(scopes "profile" and "email") and allauth's Google provider.
+Privacy notice (P1-A5). Public: people read it before they have an account.
+Keep it true to the code: what an Illinois login stores is KEPT in
+connect/adapters.py, from Microsoft Graph's profile, read with the one scope
+in SOCIALACCOUNT_PROVIDERS (settings/base.py), "User.Read".
 {% endcomment %}
 
 {% block title %}Privacy - QuadConnect{% endblock %}
@@ -11,7 +11,7 @@ a Google sign-in stores is set by SOCIALACCOUNT_PROVIDERS in settings/base.py
 {% block heading %}Privacy{% endblock %}
 
 {% block subtitle %}
-  <p class="sub">What QuadConnect keeps about you, and why. Last updated 12 November 2026.</p>
+  <p class="sub">What QuadConnect keeps about you, and why. Last updated 7 December 2026.</p>
 {% endblock %}
 
 {% block content %}
@@ -20,12 +20,16 @@ a Google sign-in stores is set by SOCIALACCOUNT_PROVIDERS in settings/base.py
   <div class="card">
     <h2 class="card-title">What we keep</h2>
     <ul>
-      <li><strong>Your account:</strong> your username, your email address, and your
-          password, which is stored only as a salted hash.</li>
+      <li><strong>Your account:</strong> made the first time you log in with your
+          University of Illinois account. The university's Microsoft login sends us your
+          name, your NetID, your Illinois email address and your Microsoft account number,
+          and we keep only those. Your username is your NetID. We never see your password:
+          you type it only on the university's login page. We ask for nothing else: not
+          your email, files or calendar.</li>
       <li><strong>Your profile, once you set it up:</strong> your name, NetID, college and
           major, how you like to meet, your interests, the weekend times you are free, and a
-          photo and a headline if you add them. Your Illinois email address is made from your
-          NetID. A photo is kept as a smaller copy, without the details a phone stores in it,
+          photo and a headline if you add them. Your name and NetID come from your Illinois
+          login and cannot be changed here. A photo is kept as a smaller copy, without the details a phone stores in it,
           such as where it was taken. Every logged-in student can see your profile; the
           student list's download has your name, NetID, college, major, how you like to meet
           and your interests. None of it is public.</li>
@@ -34,10 +38,6 @@ a Google sign-in stores is set by SOCIALACCOUNT_PROVIDERS in settings/base.py
           in a match, and staff, can see it. Your feedback is private to you and staff.
           Someone you met sees your Illinois email only if you both ask to stay
           connected.</li>
-      <li><strong>If you continue with Google:</strong> Google sends us your name, your
-          email address, a link to your profile picture and your Google account number.
-          We ask Google for nothing else: not your contacts, files or calendar. We never
-          see your Google password.</li>
       <li><strong>Cookies:</strong> one keeps you logged in, and one protects forms from
           being sent by other sites. There are no tracking, analytics or advertising
           cookies.</li>
@@ -56,7 +56,8 @@ a Google sign-in stores is set by SOCIALACCOUNT_PROVIDERS in settings/base.py
     <p>Nothing about you is sold or shared. Our one public API,
        <a href="{% url 'connect:api-summary' %}">/api/summary/</a>, publishes only how
        many students picked each interest, never names, NetIDs or email addresses. The
-       site is hosted on PythonAnywhere, and Google handles "Continue with Google".</p>
+       site is hosted on PythonAnywhere, and the University of Illinois' Microsoft login
+       checks who you are when you log in.</p>
     <p>When you suggest a venue, its name, address and meeting note are sent to an AI
        service (Groq) that checks whether it looks like a public place; email addresses,
        phone numbers and links are removed first, and who sent the suggestion is never
@@ -68,10 +69,9 @@ a Google sign-in stores is set by SOCIALACCOUNT_PROVIDERS in settings/base.py
     <h2 class="card-title">Your choices</h2>
     <p>You can change your profile at any time from "Your profile", beside your name.
        To delete your account and everything stored with it, email
-       <a href="mailto:mm240@illinois.edu">mm240@illinois.edu</a>. To stop QuadConnect
-       using your Google account, remove it from
-       <a href="https://myaccount.google.com/connections">your Google account's
-       third-party connections</a>.</p>
+       <a href="mailto:mm240@illinois.edu">mm240@illinois.edu</a>. Your name and NetID
+       change only when the university changes them; your next login brings the
+       change.</p>
     <p>QuadConnect is a student project for INFO 490 MG at the University of Illinois
        Urbana-Champaign, built by Team 13, The Connectors.</p>
   </div>
