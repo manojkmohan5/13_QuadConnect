@@ -236,28 +236,40 @@ them find each other).
 
 ## The interface, rebuilt
 
-Built on `feature/rebuild`, cut from `main` after P1-A9. No feature was added
-or removed: every page, route, form and API answers as before. What changed is
-how the app looks and is laid out, so that it reads as the campus meetup app
-it is.
+Built on `feature/rebuild`, cut from `main` after P1-A9, and drawn again on
+`feat/frontend`. No feature was added or removed: every page, route, form and
+API answers as before. What changed is how the app looks and is laid out, so
+that it reads as the campus meetup app it is.
 
-- **The look.** A light wash of colour behind every page, from a warm orange
-  tint to a cool blue one, with Illini-blue ink and white cards. Colour has
-  four jobs, and each always sits next to its label:
-  - orange is the brand and the main action;
-  - blue is Friend Connect;
-  - purple is Squad Connect;
-  - green is free time and "yes" (confirmed, accepted).
-- **The logo.** A Q whose bowl is a quad, with a tail where two people meet
+- **The idea: "QuadPass".** QuadConnect is not a swiping app. A student signs
+  up for the weekend and gets one match, with a time, a place and the
+  interests they share. So the home page shows a match as a pass to a weekend
+  meetup, with a stub where you check in. It then walks through the four steps
+  (profile, sign up, pass, check in and rate), the two ways to meet, "Ask in
+  plain English", and why it is safe (NetID only, public places, contact only
+  if both agree).
+- **The look.** A warm off-white page lit by soft orange from the top left
+  and blue from the right, with Illini-blue ink and white cards. A word that
+  matters in a heading sits on a tilted orange tab. Colour has four jobs, and
+  each always sits next to its label:
+  - orange is the brand and the main action, and a deeper orange is Squad
+    Connect;
+  - blue is the ink, the links and Friend Connect;
+  - green is free time and "yes" (confirmed, accepted);
+  - red is declined, cancelled and errors.
+- **The logo.** Four people in a ring, the quad, with heads out and arms joined
+  around a spark where they meet. It is flat Illini orange and white on an
+  Illini-blue tile, and it is also the favicon
   ([`static/img/logo.svg`](static/img/logo.svg)).
 - **The shell.** Signed in, the navigation is a column on the left of a wide
   screen and a tab bar along the bottom of a small one. Feedback, Insights,
   Reports and API sit under **More**. Signed out, the header is a bar.
-- **Students are cards.** A block of colour where a photo would be (the app
-  has no photos), with the name over it and the initials large behind it, a
-  check for a verified student, their interests, and a grid of the eight
-  weekend blocks with the free ones in green. The roster, the search and "Ask
-  in plain English" share the card
+- **Students are cards.** A tall block at the top shows the student's photo if
+  they added one. Otherwise it is filled with the colour of the connection they
+  want and shows their initials, large. The name sits over the block, with a
+  check for a verified student. Below are their interests and a grid of the
+  eight weekend blocks, with the free ones in green. The roster, the search and
+  "Ask in plain English" share the card
   ([`_person.html`](connect/templates/connect/_person.html)).
 - **A profile** keeps the student's card on the left as the page scrolls. Their
   onboarding answers are on the right as prompts: the question small, the
@@ -265,26 +277,33 @@ it is.
 - **Matches** show their date as a tile and the initials of who is in them. A
   match's page opens with its plan (what, when, where, status and check-in
   code) in the colour of its kind.
-- **One photograph.** The Illini Union across the Main Quad in autumn sits
-  behind the home page's headline and the sign-in pages. It is by Daniel
-  Schwen, from Wikimedia Commons, under CC BY-SA 4.0. The credit is on every
-  page that shows it, and [`static/img/CREDITS.txt`](static/img/CREDITS.txt)
-  gives the source and what was changed. Text never sits on the bare photo.
-- **Type and icons.** Figtree for the interface and Bricolage Grotesque for
-  headings (both under the SIL Open Font License, self-hosted in
-  `static/fonts/`). The line icons are from lucide (ISC) and are written into
-  the stylesheet.
-- **Motion.** A page's main content fades in once. It is drawn with
-  [Motion](https://motion.dev) 14.12 (MIT), the plain-JavaScript build of the
-  Framer Motion library, self-hosted in `static/vendor/motion/`. Framer
-  Motion's own components need React, which this site does not use. People who
-  ask their system for reduced motion get none, and nothing is hidden when
-  JavaScript is off.
-- **Accessibility.** Every colour pair is measured against WCAG 2.1 AA and
-  listed in the stylesheet. Lighthouse scores accessibility 100 on the home
-  page, the roster, a profile and a match. Focus is always visible, every icon
-  sits next to its label, and the pages fit a 320 px screen without scrolling
-  sideways.
+- **Campus photos.** The home page and the sign-in pages show six photos in
+  [`static/img/campus/`](static/img/campus/): the Main Quad, Altgeld Hall,
+  the Alma Mater, the Illini Union in autumn and in summer, and a café
+  table. All are public domain or CC0, so they need no credit, and none is
+  shown. They are WebP, at most 720 px wide. Text never sits on a bare photo:
+  it is on a solid enough panel or chip.
+- **Type and icons.** Unbounded for headings, names and figures, and Plus
+  Jakarta Sans for everything else. Both are variable fonts under the SIL Open
+  Font License 1.1, self-hosted with their licences in `static/fonts/`, so a
+  page makes no third-party request. The line icons are from lucide (ISC) and
+  are written into the stylesheet.
+- **Motion.** A page's main content comes in once, as it scrolls into view.
+  On the home page the pass settles in place, and its photo stamp and two
+  notes pop in with a spring. With a mouse, the pass tilts a little toward
+  the pointer. It is drawn with [Motion](https://motion.dev) 14.12 (MIT), the
+  plain-JavaScript build of the Framer Motion library, self-hosted in
+  `static/vendor/motion/`. Framer Motion's own components need React, which
+  this site does not use. Nothing keeps moving. People who ask their system for
+  reduced motion get no motion, and nothing is hidden when JavaScript is off.
+- **Accessibility (WCAG 2.1 AA).** Every text colour is measured and listed in
+  the stylesheet. A script measured all the text on 22 pages at 1440 px and
+  390 px wide: everything reaches 4.5:1 (3:1 for large text). Text on a
+  gradient was checked against each colour in the gradient. Lighthouse scores
+  accessibility 100 on the home page (signed out and in), the login, the
+  roster, a profile, the profile form and a match. Focus is always visible,
+  every icon sits next to its label, and every page fits a 320 px screen
+  without scrolling sideways.
 
 The design is in [`static/css/quadconnect.css`](static/css/quadconnect.css),
 whose first comment explains it.
@@ -1184,9 +1203,9 @@ own login, for staff.
 ├── .env.example                  committed; copy to .env
 ├── static/                       site-wide static files ({% static %})
 │   ├── css/quadconnect.css       the whole design, and the icons as masks
-│   ├── img/                      logo.svg (header and favicon), the campus photo, CREDITS.txt
-│   ├── fonts/                    Figtree and Bricolage Grotesque (SIL Open Font License)
-│   ├── js/site.js                the "More" menu and each page's entrance
+│   ├── img/                      logo.svg (header and favicon); campus/, six campus photos (public domain, CC0)
+│   ├── fonts/                    Unbounded and Plus Jakarta Sans (SIL Open Font License)
+│   ├── js/site.js                the "More" menu, each page's entrance, the home page's pass
 │   ├── js/charts.js              draws the Vega-Lite charts (vega-embed)
 │   └── vendor/                   vega/ (BSD-3-Clause), motion/ (MIT), lucide/ (ISC licence of the icons)
 ├── docs/
@@ -1228,7 +1247,7 @@ own login, for staff.
     ├── urls.py                   all routes named
     ├── admin.py                  all 9 models registered, with inlines
     ├── templates/connect/        base.html, shared entity_list.html, pages; _person.html (a student's card),
-    │                             _weekend.html (the free-time grid), _photo_credit.html
+    │                             _weekend.html (the free-time grid)
     └── management/commands/
         ├── seed_demo_data.py     idempotent sample data
         ├── verify_constraints.py proves constraints and on_delete rules
