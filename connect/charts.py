@@ -33,7 +33,7 @@ from .api import interest_popularity, matches_per_week
 from .models import ConnectionType, InterestCategory, ProfileInterest, StudentProfile
 
 # The site's palette (static/css/quadconnect.css): Illini-blue ink, and the
-# same tones as the pages, blue for Friend Connect and purple for Squad Connect.
+# same tones as the pages, blue for Friend Connect and orange for Squad Connect.
 INK = "#13294b"
 MUTED = "#566076"
 GRID = "#e6e3dd"
@@ -43,7 +43,7 @@ GRID = "#e6e3dd"
 # 3:1 against the white background (WCAG 1.4.11), and carries its white
 # label at 4.5:1 or more.
 FRIEND = {"color": "#1f5fbf", "hatch": ""}
-SQUAD = {"color": "#6b3fc4", "hatch": "//"}
+SQUAD = {"color": "#c2410c", "hatch": "//"}
 CATEGORY_STYLE = {
     InterestCategory.HOBBY: {"color": "#ad3a08", "hatch": ""},
     InterestCategory.RSO: {"color": "#13294b", "hatch": "//"},

@@ -1,4 +1,5 @@
 {% extends "connect/base.html" %}
+{% load static %}
 {% comment %}
 Log in. Replaces django-allauth's account/login.html. Students have one way
 in, their University of Illinois account (account/snippets/illinois_button.html),
@@ -6,8 +7,8 @@ and their first login creates their QuadConnect account, so there is no
 sign-up page and no password. Course staff log in with a password on the
 admin's own page, linked at the bottom.
 
-The page is one card over the campus photograph (body.scene-page). The
-heading is inside the card, so no text sits on the photograph.
+The page is one card, with the Main Quad across its top and the logo on
+its edge. No text sits on the photograph.
 {% endcomment %}
 
 {% block title %}Log in - QuadConnect{% endblock %}
@@ -17,15 +18,18 @@ heading is inside the card, so no text sits on the photograph.
 
 {% block content %}
   <section class="card auth" aria-labelledby="auth-title" data-enter>
-    <h1 class="page" id="auth-title">Log in</h1>
-    <p class="sub">QuadConnect is for University of Illinois students. Log in with your
-      NetID on the university's Microsoft login page. The first time, this creates your
-      QuadConnect account.</p>
+    <img class="auth-photo" src="{% static 'img/campus/quad.webp' %}" alt="" width="720" height="540">
+    <div class="auth-body">
+      <img class="mark" src="{% static 'img/logo.svg' %}" alt="" width="64" height="64">
+      <p class="greet">Hello, Illini</p>
+      <h1 class="page" id="auth-title">Log in</h1>
+      <p class="sub">QuadConnect is for University of Illinois students. Log in with your
+        NetID on the university's Microsoft login page. The first time, this creates your
+        QuadConnect account.</p>
 
-    {% include "account/snippets/illinois_button.html" %}
+      {% include "account/snippets/illinois_button.html" %}
 
-    <p class="staff-login">Course staff? <a href="{% url 'admin:login' %}">Staff login</a></p>
+      <p class="staff-login">Course staff? <a href="{% url 'admin:login' %}">Staff login</a></p>
+    </div>
   </section>
 {% endblock %}
-
-{% block footer_extra %}<br>{% include "connect/_photo_credit.html" %}{% endblock %}

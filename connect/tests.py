@@ -285,8 +285,9 @@ class StaticFilesTests(QuadConnectData):
 
     def test_static_files_are_found(self):
         for path in ["css/quadconnect.css", "img/logo.svg", "js/site.js",
-                     "fonts/figtree-latin-wght-normal.woff2",
-                     "fonts/bricolage-grotesque-latin-wght-normal.woff2"]:
+                     "fonts/unbounded-latin-wght-normal.woff2",
+                     "fonts/plus-jakarta-sans-latin-wght-normal.woff2",
+                     "img/campus/union-autumn.webp", "img/campus/quad.webp"]:
             self.assertIsNotNone(finders.find(path), path)
 
     def test_production_hashes_static_filenames(self):

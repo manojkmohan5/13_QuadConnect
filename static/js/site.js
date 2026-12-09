@@ -1,5 +1,5 @@
 /*
- * Four small things the pages share. None is needed to read or use a
+ * Five small things the pages share. None is needed to read or use a
  * page: without this script the menu still opens, nothing is hidden, a
  * search still runs and a form is still sent.
  */
@@ -67,6 +67,10 @@
   // No Motion, or this script ran so late that the stylesheet has already
   // shown everything: leave the page as it is.
   if (!window.Motion || performance.now() > 1000) { show(items); return; }
+  // From here this script brings each one in as it comes into view, so the
+  // stylesheet's safety net is stood down: otherwise what is further down
+  // the page would show at 1.2 s, then blink out and in when scrolled to.
+  Array.prototype.forEach.call(items, function (element) { element.style.animation = "none"; });
 
   // Elements that come into view together enter together, 50 ms apart.
   var batch = [];
@@ -159,6 +163,45 @@
     if (!event.persisted) { return; }
     Array.prototype.forEach.call(document.querySelectorAll('form[method="post"][aria-busy]'), function (form) {
       busy(form, false);
+    });
+  });
+})();
+
+/*
+ * 5. The landing page's example pass. As it comes in, the Squad Connect
+ *    pass behind it fans out, the stamp of the place lands, and the two
+ *    notes pop up, one after the other; all of it is over in under two
+ *    seconds and never repeats. The pass leans a little toward the mouse.
+ *    Only for people who have not asked for reduced motion.
+ */
+(function () {
+  if (!window.Motion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { return; }
+  var animate = window.Motion.animate;
+
+  var stage = document.querySelector("[data-pass]");
+  // Late, the stylesheet has already shown the pass: leave it be (see 2).
+  if (stage && performance.now() < 1000) {
+    var back = stage.querySelector(".pass-back");
+    var pops = stage.querySelectorAll(".stamp, .note-bubble");
+    back.style.transform = "rotate(-7deg)";
+    Array.prototype.forEach.call(pops, function (element) { element.style.opacity = 0; });
+    animate(back, { rotate: [-7, 0] }, { type: "spring", stiffness: 140, damping: 14, delay: 0.25 });
+    animate(stage.querySelector(".stamp"), { opacity: [0, 1], scale: [1.6, 1] },
+      { type: "spring", stiffness: 260, damping: 16, delay: 0.45 });
+    animate(stage.querySelectorAll(".note-bubble"), { opacity: [0, 1], y: [12, 0], scale: [0.85, 1] },
+      { type: "spring", stiffness: 300, damping: 18, delay: window.Motion.stagger(0.3, { startDelay: 0.75 }) });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-tilt]"), function (card) {
+    card.addEventListener("pointermove", function (event) {
+      if (event.pointerType !== "mouse") { return; }
+      var box = card.getBoundingClientRect();
+      card.style.setProperty("--ry", ((event.clientX - box.left) / box.width - 0.5) * 8 + "deg");
+      card.style.setProperty("--rx", ((event.clientY - box.top) / box.height - 0.5) * -8 + "deg");
+    });
+    card.addEventListener("pointerleave", function () {
+      card.style.removeProperty("--rx");
+      card.style.removeProperty("--ry");
     });
   });
 })();
