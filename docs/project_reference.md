@@ -62,6 +62,7 @@ only through a PR whose head has passed it.
 | Prathamesh Mulay, Manojkumar Mohankumar (P1-A9) | `feature/p1-a9-part2-3` | Parts 2–3 | `README_AI.md`, the request check in `connect/ai_search.py`, `docs/a9_evaluation/` | ✅ DONE — Parts 2 and 3 done 2026-11-08; merged to `main` in PR #16 (2026-11-09), through `feature/p1-a9-part1`; see §9 |
 | Manojkumar Mohankumar (interface) | `feature/rebuild` | the look and layout of every page | `static/`, `connect/templates/`, `templates/account/` | BUILDING — rebuilt 2026-11-11; not pushed; see §9 |
 | Kritika Agrawal (P1-A9) | `feature/p1-a9-part1` | Part 1 | `README_AI.md` Part 1, `match_by_meaning()` and `ModelTimeout` in `connect/ai_search.py`, `docs/a9_part1/` | ✅ DONE — Part 1 done and audited 2026-11-09; merged to `main` in PR #16 (2026-11-09); the demo is on 2026-11-12; see §9 |
+| Manojkumar Mohankumar (interface, QuadPass) | `feat/frontend` | the look of every page | `static/`, `connect/templates/`, `templates/account/` | ✅ DONE — merged to `main` in PR #20 (2026-12-10), with the Illinois login; see §9 |
 
 **Whoever completes a branch:** updating this file is
 **Step 7 of that developer's build task** and a box on their Done
@@ -642,8 +643,15 @@ that property when adding checks.
 
 The running history of what has actually been built. Newest at the top.
 
-### BUILDING `feat/frontend` - Manojkumar Mohankumar - 2026-12-09
-**Shipped so far:** the interface drawn again as "QuadPass", on a branch cut from
+### `main` — the Illinois login and QuadPass merged · 2026-12-10 · PR #20
+PR #20 merged `feat/frontend` into `main`. It carried two pieces of work: the University of Illinois
+Microsoft login (`e5ec4f0`, from `feat/login-fixes-ai-refinements`) and the QuadPass interface below. No
+conflicts: `main` had nothing the branch lacked. The CI check passed on the branch head before the merge.
+The live site was not redeployed. Deploying `main` needs `MICROSOFT_CLIENT_ID` and
+`MICROSOFT_CLIENT_SECRET` in PythonAnywhere's `.env`; production refuses to start without them.
+
+### DONE `feat/frontend` - Manojkumar Mohankumar - 2026-12-09
+**Shipped:** the interface drawn again as "QuadPass", on a branch cut from
 `feat/login-fixes-ai-refinements` at `2f6c9e3`. No feature, route, form, model or API changed.
 - **Idea:** a match is a pass to a weekend meetup. That suits one plan a week, not swiping. The signed-out home
   page shows an example pass (time, place, who, shared interests, a stub to check in with). It then shows the
@@ -685,8 +693,7 @@ roster, profile, profile form, match). No page scrolls sideways at 320 px. The p
   screenshots. Use reduced motion, or wait.
 - **Text on dark tones:** badges over the blue or orange blocks are 95% white with ink text (13:1). White text
   on the tone gradients is at least 5:1 at their lightest point.
-- **Pushed on 2026-12-09, no PR yet.** CI only runs on the branch `deploy.yml` names
-  (`feat/login-fixes-ai-refinements`), so it has not run on `feat/frontend`.
+- **CI:** `deploy.yml` names `feat/frontend` since the last commit before the merge (PR #20).
 
 ### BUILDING `feature/profile-photo` - Manojkumar Mohankumar - 2026-11-12
 **Shipped so far:** an optional photo and headline on a profile, on a branch cut from `feature/matching` at

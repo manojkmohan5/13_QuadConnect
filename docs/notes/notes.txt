@@ -44,7 +44,8 @@ feat/login-fixes-ai-refinements. No feature, route, form or API changed.
   - Checked: 258 tests pass; contrast of all text on 22 pages at 1440 and
     390 px; Lighthouse accessibility 100 (7 runs); no sideways scroll at
     320 px; production collectstatic and a local copy of the CI smoke test.
-Pushed on 2026-12-09. Next: name the branch in deploy.yml so CI runs, then a PR.
+Merged into main through PR #20 on 2026-12-10, together with the Illinois
+login, after the CI check passed on the branch.
 
 --------------------------------------------------------------------------------
 WEEK 12 (w/c 2026-11-09)  -  Profile photo and headline, on feature/profile-photo
