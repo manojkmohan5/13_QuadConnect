@@ -1,7 +1,7 @@
 # CI for QuadConnect.
 #
-# One workflow with one job, triggered only by a push to
-# feat/login-fixes-ai-refinements (the University of Illinois login), so
+# One workflow with one job, triggered only by a push to feat/frontend
+# (the QuadPass interface, on top of the University of Illinois login), so
 # every commit gets exactly one check:
 # "Deploy / test (push)". Every CI step lives inside that job: install
 # size, lint, Django checks, migrations, the committed database,
@@ -15,7 +15,7 @@ name: Deploy
 
 on:
   push:
-    branches: [feat/login-fixes-ai-refinements]
+    branches: [feat/frontend]
 
 permissions:
   contents: read

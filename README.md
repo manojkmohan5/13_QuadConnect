@@ -1063,7 +1063,7 @@ be extended on the Web tab once a month.
 ## Continuous integration
 
 Every push to the branch the current work is built on (now
-`feat/login-fixes-ai-refinements`) runs one GitHub Actions check, **Deploy / test (push)**,
+`feat/frontend`) runs one GitHub Actions check, **Deploy / test (push)**,
 defined in [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Its
 single job runs, in order (with `AI_LOCAL_ENABLED=0` and `AI_EMBED_ENABLED=0`,
 so CI never downloads a model; the tests replace both):
