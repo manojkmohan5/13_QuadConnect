@@ -45,7 +45,7 @@ app_name = "connect"
 
 urlpatterns = [
     path("", views.home, name="home"),
-    # P1-A5: public, linked from Google's sign-in screen and the footer.
+    # P1-A5: public, linked from the footer; read before having an account.
     path("privacy/", views.privacy, name="privacy"),
     # Your own profile: set up after the first login, edited later. Its photo
     # is served by a view that needs a login, never as a public file.

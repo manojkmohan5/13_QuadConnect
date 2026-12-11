@@ -1,11 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
   <title>QuadConnect</title>
-  <!-- A Q whose bowl is a quad: a rounded square of lawn. Its tail is the
-       path that crosses the corner, where two people meet. Illini orange
-       and blue, flat, on its own tile, so the same file works in the
-       header and as a favicon on a light or a dark tab. -->
-  <rect width="32" height="32" rx="9" fill="#ff5f05"/>
-  <rect x="8" y="7" width="15" height="15" rx="5" fill="none" stroke="#13294b" stroke-width="4.5"/>
-  <path d="M17.5 16.5l7 7" stroke="#ff5f05" stroke-width="9" stroke-linecap="round"/>
-  <path d="M17.5 16.5l7 7" stroke="#13294b" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- Four people in a ring, the quad: heads out, arms joined around a
+       spark in the middle, where they connect. Flat Illini orange and
+       white on an Illini-blue tile, so it reads on a light or a dark tab. -->
+  <rect width="200" height="200" rx="50" fill="#13294b"/>
+  <g transform="translate(100 100) scale(0.92) translate(-100 -100)">
+    <path d="M73.76 69.81A40 40 0 0 1 126.24 69.81" fill="none" stroke="#ff5f05" stroke-width="20"/>
+    <circle cx="100" cy="32" r="15" fill="#ff5f05"/>
+    <path d="M130.19 73.76A40 40 0 0 1 130.19 126.24" fill="none" stroke="#ffffff" stroke-width="20"/>
+    <circle cx="168" cy="100" r="15" fill="#ffffff"/>
+    <path d="M126.24 130.19A40 40 0 0 1 73.76 130.19" fill="none" stroke="#ff5f05" stroke-width="20"/>
+    <circle cx="100" cy="168" r="15" fill="#ff5f05"/>
+    <path d="M69.81 126.24A40 40 0 0 1 69.81 73.76" fill="none" stroke="#ffffff" stroke-width="20"/>
+    <circle cx="32" cy="100" r="15" fill="#ffffff"/>
+    <path d="M100 83L103.61 96.39L117 100L103.61 103.61L100 117L96.39 103.61L83 100L96.39 96.39Z"
+          fill="#ffffff" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>
+  </g>
 </svg>

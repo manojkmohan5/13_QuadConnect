@@ -285,16 +285,17 @@ class StaticFilesTests(QuadConnectData):
 
     def test_static_files_are_found(self):
         for path in ["css/quadconnect.css", "img/logo.svg", "js/site.js",
-                     "fonts/figtree-latin-wght-normal.woff2",
-                     "fonts/bricolage-grotesque-latin-wght-normal.woff2"]:
+                     "fonts/unbounded-latin-wght-normal.woff2",
+                     "fonts/plus-jakarta-sans-latin-wght-normal.woff2",
+                     "img/campus/union-autumn.webp", "img/campus/quad.webp"]:
             self.assertIsNotNone(finders.find(path), path)
 
     def test_production_hashes_static_filenames(self):
-        # Production settings also refuse to start without a Google client
-        # (P1-A5). This test never talks to Google, so a placeholder does, as in
-        # CI; it no longer depends on the developer's .env.
+        # Production settings also refuse to start without the Illinois
+        # login's client. This test never talks to Microsoft, so a placeholder
+        # does, as in CI; it does not depend on the developer's .env.
         with mock.patch.dict(os.environ, {"DJANGO_ALLOWED_HOSTS": "example.com",
-                                          "GOOGLE_CLIENT_ID": "test-placeholder.apps.googleusercontent.com"}):
+                                          "MICROSOFT_CLIENT_ID": "test-placeholder"}):
             prod = importlib.reload(importlib.import_module("quadconnect.settings.production"))
         self.assertEqual(prod.STORAGES["staticfiles"]["BACKEND"],
                          "whitenoise.storage.CompressedManifestStaticFilesStorage")

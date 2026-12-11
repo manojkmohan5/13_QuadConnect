@@ -58,7 +58,7 @@ def spec(title, subtitle, description, values, body, height=220):
         "description": f"{title}. {description}",
         "data": {"values": values},
         "width": "container", "height": height, "background": "white",
-        "config": {"font": "Figtree, sans-serif", "axis": {"labelColor": "#44506a", "titleColor": "#44506a",
+        "config": {"font": "Plus Jakarta Sans, Segoe UI, Arial, sans-serif", "axis": {"labelColor": "#44506a", "titleColor": "#44506a",
                                                            "gridColor": "#e6e3dd"},
                    # Two entries a row: three labels in one row overflow a narrow card.
                    "view": {"stroke": None}, "legend": {"orient": "top", "title": None, "columns": 2}},
@@ -157,7 +157,7 @@ def build(logs, days, end, before=()):
             {"mark": {"type": "line", "point": True, "strokeWidth": 2},
              "encoding": {"x": x_date, "y": {"field": "s", "type": "quantitative", "title": "Seconds"},
                           "color": {"field": "stat", "type": "nominal",
-                                    "scale": {"range": ["#1f5fbf", "#6b3fc4"]}},
+                                    "scale": {"range": ["#1f5fbf", "#c2410c"]}},
                           "strokeDash": {"field": "stat", "type": "nominal",
                                          "scale": {"range": [[5, 3], [1, 0]]}}}}),
         "perf_hist": spec(
@@ -207,7 +207,7 @@ def build(logs, days, end, before=()):
             "Cost per day", "US cents, at hosted-model token prices",
             "Area chart of the estimated cost of AI searches per day, in US cents.",
             [{"date": r["date"], "cents": round(r["cost"] / 10, 4)} for r in day_rows],
-            {"mark": {"type": "area", "color": "#6b3fc4", "opacity": 0.85, "line": True},
+            {"mark": {"type": "area", "color": "#c2410c", "opacity": 0.85, "line": True},
              "encoding": {"x": x_date, "y": {"field": "cents", "type": "quantitative", "title": "Cents"}}}),
         "cost_tokens": spec(
             "Tokens per request", "Mean tokens of a language-model answer, by filters found",
@@ -221,14 +221,16 @@ def build(logs, days, end, before=()):
                           "y": {"aggregate": "mean", "field": "n", "type": "quantitative", "title": "Mean tokens"},
                           "color": {"field": "part", "type": "nominal", "sort": ["prompt", "completion"],
                                     "scale": {"domain": ["prompt", "completion"],
-                                              "range": ["#9a83e0", "#6b3fc4"]}}}}),
+                                              "range": ["#6a8cc7", "#c2410c"]}}}}),
     }
     top = sorted(query_rows, key=lambda q: -q["count"])[:8]
     costly = sorted(query_rows, key=lambda q: (-q["tokens"], -q["cost"]))[:8]
     return kpis, charts, top, costly
 
 
-@user_passes_test(lambda user: user.is_staff)  # the page shows what other students searched for
+# Staff only: the page shows what other students searched for. Signed out, the
+# staff password login (/admin/login/), as students have none.
+@user_passes_test(lambda user: user.is_staff, login_url="admin:login")
 def analytics(request):
     try:
         days = int(request.GET.get("days", 30))

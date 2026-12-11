@@ -42,7 +42,7 @@
     }
   ],
   "config": {
-    "font": "Figtree, Segoe UI, Arial, sans-serif",
+    "font": "Plus Jakarta Sans, Segoe UI, Arial, sans-serif",
     "view": {"stroke": null},
     "title": {"color": "#13294b", "subtitleColor": "#566076", "fontSize": 15},
     "axis": {"labelColor": "#13294b", "titleColor": "#13294b", "gridColor": "#e6e3dd", "domainColor": "#717a8d"}

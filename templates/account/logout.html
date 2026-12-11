@@ -1,10 +1,11 @@
 {% extends "connect/base.html" %}
+{% load static %}
 {% comment %}
 Log out (P1-A5). Shown only when someone opens /accounts/logout/ directly:
 the header's Log out button posts straight to it. Logging out needs a POST,
 so following a link can never sign anyone out.
 
-One card over the campus photograph, like the other sign-in pages.
+One card, the Main Quad across its top, like the login page.
 {% endcomment %}
 
 {% block title %}Log out - QuadConnect{% endblock %}
@@ -14,16 +15,18 @@ One card over the campus photograph, like the other sign-in pages.
 
 {% block content %}
   <section class="card auth" aria-labelledby="auth-title" data-enter>
-    <h1 class="page" id="auth-title">Log out</h1>
-    <p class="sub">Do you want to log out of QuadConnect?</p>
-    <form class="form" method="post" action="{% url 'account_logout' %}">
-      {% csrf_token %}
-      {{ redirect_field }}
-      <div class="actions">
-        <button type="submit">Log out</button>
-      </div>
-    </form>
+    <img class="auth-photo" src="{% static 'img/campus/quad.webp' %}" alt="" width="720" height="540">
+    <div class="auth-body">
+      <img class="mark" src="{% static 'img/logo.svg' %}" alt="" width="64" height="64">
+      <h1 class="page" id="auth-title">Log out</h1>
+      <p class="sub">Do you want to log out of QuadConnect?</p>
+      <form class="form" method="post" action="{% url 'account_logout' %}">
+        {% csrf_token %}
+        {{ redirect_field }}
+        <div class="actions">
+          <button type="submit">Log out</button>
+        </div>
+      </form>
+    </div>
   </section>
 {% endblock %}
-
-{% block footer_extra %}<br>{% include "connect/_photo_credit.html" %}{% endblock %}

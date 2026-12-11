@@ -49,9 +49,11 @@ python manage.py seed_demo_data
 python manage.py runserver
 ```
 
-Open <http://127.0.0.1:8000/>, and log in as `tester` (see [Admin](#admin))
-or sign up. Run the test suite with `python manage.py test connect` (243
-tests).
+Open <http://127.0.0.1:8000/>. Students log in with their Illinois NetID once
+`MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET` are in `.env` (see
+[Illinois login](#illinois-login)); course staff log in as `tester` on
+<http://127.0.0.1:8000/admin/login/> (see [Admin](#admin)). Run the test suite
+with `python manage.py test connect` (258 tests).
 
 Since P1-A6, `requirements.txt` also installs `torch` and `transformers` for the
 local language model, and since P1-A9 `sentence-transformers` for the embedding
@@ -94,13 +96,70 @@ python manage.py createsuperuser
 
 The seed data also ships two superusers, both with password `uiuc12345`:
 `mohitg2` and `tester`. (P1-A1 named a different one in two places, so both
-exist.)
+exist.) Staff log in with a password only on the admin's own page,
+`/admin/login/`; it then opens every page of the site, `/analytics/` included.
+Students have no password.
+
+---
+
+## Illinois login
+
+Students log in only with their **University of Illinois account**: the
+university's Microsoft Entra ID sign-in, through django-allauth's Microsoft
+provider. There is no sign-up form, no student password and no Google
+sign-in (`SOCIALACCOUNT_ONLY` in [`settings/base.py`](quadconnect/settings/base.py)).
+
+- **The first login creates the account.** "Log in with your Illinois NetID",
+  on the login page and the home page, sends the browser to the university's
+  Microsoft login (`login.microsoftonline.com/<university tenant>`, with PKCE
+  and the account picker). On the way back, the site reads the student's
+  Microsoft Graph profile (scope `User.Read` only) and creates the account,
+  named after the NetID. A new student then sets up their profile first.
+- **Name and NetID are locked.** The profile form shows the name (given name
+  and surname from the university's directory) and the NetID (the part of
+  `NetID@illinois.edu` before the @), disabled, so they cannot be changed, and
+  Django ignores any value sent for them. Each login brings the directory's
+  current name to the profile, and such a profile is marked verified.
+- **Illinois accounts only.** The app is registered in the university's
+  directory alone (single tenant), and a login whose user name is not
+  `@illinois.edu`, such as a guest from another school, is refused.
+- **Existing accounts.** The university vouches for its own addresses, so a
+  login as `NetID@illinois.edu` opens the account that already has that
+  address, a seeded student's for example, rather than making a second one.
+- **What is kept** of the Graph profile: `id`, `displayName`, `givenName`,
+  `surname`, `mail` and `userPrincipalName` (`KEPT` in
+  [`connect/adapters.py`](connect/adapters.py)). allauth also asks for phone
+  numbers and job title; they are dropped before anything is saved. The
+  privacy page says the same.
+- **Staff** (`tester`, `mohitg2`) log in with a password on `/admin/login/`,
+  which accepts staff accounts only. Wrong passwords count against allauth's
+  rate limit (5 per account in 5 minutes, 10 per IP address a minute).
+  Signed out, `/analytics/` goes there.
+
+**Setup.** The app is registered in the University of Illinois directory
+(Azure portal → App registrations): single tenant, Microsoft Graph `User.Read`
+(delegated). Its redirect URIs are
+`https://manojkmohan43.pythonanywhere.com/accounts/microsoft/login/callback/`
+and the same path on `http://127.0.0.1` and `http://localhost`, ports 8000,
+8001 and 8002. Its client ID and a client secret go in `.env` as
+`MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET`, never in the database,
+which is committed; `MICROSOFT_TENANT_ID` defaults to the university's
+directory. Without a client, the login page says login is not set up, and
+production settings refuse to start. The university lets students consent to
+`User.Read` themselves, so the first login asks each student once, with no
+admin approval. The client secret expires on 8 December 2027: add a new one
+under **Certificates & secrets** before then.
+
+Tests: [`connect/tests_a5.py`](connect/tests_a5.py) plays Microsoft's side of
+the login (the token and the Graph profile are mocked), and
+[`connect/tests_onboarding.py`](connect/tests_onboarding.py) checks the locked
+name and NetID.
 
 ---
 
 ## P1-A10: AI analytics dashboard
 
-**Live:** <https://manojkmohan43.pythonanywhere.com/analytics/>, staff only: log in as `mohitg2` / `uiuc12345`.
+**Live:** <https://manojkmohan43.pythonanywhere.com/analytics/>, staff only: log in as `mohitg2` / `uiuc12345` on the login page it opens.
 
 `/analytics/` monitors **Ask in plain English** in three sections. Each card is titled with the
 question it answers:
@@ -164,41 +223,53 @@ Then each student, on the Meet page or the match page
 seen only by the students in it and by staff (`Match.objects.visible_to`).
 Staff see every match, and the sign-ups (`MatchRequest`) in Django Admin.
 
-**Try it** with two accounts in two browser windows (one of them private).
+**Try it** with two Illinois accounts, a teammate's for example, in two
+browser windows (one of them private).
 Give both profiles an interest and a weekend time in common, then sign up on
 Meet in both: the second sign-up makes the match. Check-in opens only near
 the meetup's time; staff can move a match's time in Django Admin to try it
 sooner.
 
-**Not yet:** email or push notices (there is no mail server), proof that a
-student is at the venue (check-in is on trust; the shared code helps them
-find each other), and UIUC sign-in with Microsoft Entra, planned for the
-last stage.
+**Not yet:** email or push notices (there is no mail server), and proof
+that a student is at the venue (check-in is on trust; the shared code helps
+them find each other).
 
 ## The interface, rebuilt
 
-Built on `feature/rebuild`, cut from `main` after P1-A9. No feature was added
-or removed: every page, route, form and API answers as before. What changed is
-how the app looks and is laid out, so that it reads as the campus meetup app
-it is.
+Built on `feature/rebuild`, cut from `main` after P1-A9, and drawn again on
+`feat/frontend`. No feature was added or removed: every page, route, form and
+API answers as before. What changed is how the app looks and is laid out, so
+that it reads as the campus meetup app it is.
 
-- **The look.** A light wash of colour behind every page, from a warm orange
-  tint to a cool blue one, with Illini-blue ink and white cards. Colour has
-  four jobs, and each always sits next to its label:
-  - orange is the brand and the main action;
-  - blue is Friend Connect;
-  - purple is Squad Connect;
-  - green is free time and "yes" (confirmed, accepted).
-- **The logo.** A Q whose bowl is a quad, with a tail where two people meet
+- **The idea: "QuadPass".** QuadConnect is not a swiping app. A student signs
+  up for the weekend and gets one match, with a time, a place and the
+  interests they share. So the home page shows a match as a pass to a weekend
+  meetup, with a stub where you check in. It then walks through the four steps
+  (profile, sign up, pass, check in and rate), the two ways to meet, "Ask in
+  plain English", and why it is safe (NetID only, public places, contact only
+  if both agree).
+- **The look.** A warm off-white page lit by soft orange from the top left
+  and blue from the right, with Illini-blue ink and white cards. A word that
+  matters in a heading sits on a tilted orange tab. Colour has four jobs, and
+  each always sits next to its label:
+  - orange is the brand and the main action, and a deeper orange is Squad
+    Connect;
+  - blue is the ink, the links and Friend Connect;
+  - green is free time and "yes" (confirmed, accepted);
+  - red is declined, cancelled and errors.
+- **The logo.** Four people in a ring, the quad, with heads out and arms joined
+  around a spark where they meet. It is flat Illini orange and white on an
+  Illini-blue tile, and it is also the favicon
   ([`static/img/logo.svg`](static/img/logo.svg)).
 - **The shell.** Signed in, the navigation is a column on the left of a wide
   screen and a tab bar along the bottom of a small one. Feedback, Insights,
   Reports and API sit under **More**. Signed out, the header is a bar.
-- **Students are cards.** A block of colour where a photo would be (the app
-  has no photos), with the name over it and the initials large behind it, a
-  check for a verified student, their interests, and a grid of the eight
-  weekend blocks with the free ones in green. The roster, the search and "Ask
-  in plain English" share the card
+- **Students are cards.** A tall block at the top shows the student's photo if
+  they added one. Otherwise it is filled with the colour of the connection they
+  want and shows their initials, large. The name sits over the block, with a
+  check for a verified student. Below are their interests and a grid of the
+  eight weekend blocks, with the free ones in green. The roster, the search and
+  "Ask in plain English" share the card
   ([`_person.html`](connect/templates/connect/_person.html)).
 - **A profile** keeps the student's card on the left as the page scrolls. Their
   onboarding answers are on the right as prompts: the question small, the
@@ -206,26 +277,33 @@ it is.
 - **Matches** show their date as a tile and the initials of who is in them. A
   match's page opens with its plan (what, when, where, status and check-in
   code) in the colour of its kind.
-- **One photograph.** The Illini Union across the Main Quad in autumn sits
-  behind the home page's headline and the sign-in pages. It is by Daniel
-  Schwen, from Wikimedia Commons, under CC BY-SA 4.0. The credit is on every
-  page that shows it, and [`static/img/CREDITS.txt`](static/img/CREDITS.txt)
-  gives the source and what was changed. Text never sits on the bare photo.
-- **Type and icons.** Figtree for the interface and Bricolage Grotesque for
-  headings (both under the SIL Open Font License, self-hosted in
-  `static/fonts/`). The line icons are from lucide (ISC) and are written into
-  the stylesheet.
-- **Motion.** A page's main content fades in once. It is drawn with
-  [Motion](https://motion.dev) 14.12 (MIT), the plain-JavaScript build of the
-  Framer Motion library, self-hosted in `static/vendor/motion/`. Framer
-  Motion's own components need React, which this site does not use. People who
-  ask their system for reduced motion get none, and nothing is hidden when
-  JavaScript is off.
-- **Accessibility.** Every colour pair is measured against WCAG 2.1 AA and
-  listed in the stylesheet. Lighthouse scores accessibility 100 on the home
-  page, the roster, a profile and a match. Focus is always visible, every icon
-  sits next to its label, and the pages fit a 320 px screen without scrolling
-  sideways.
+- **Campus photos.** The home page and the sign-in pages show six photos in
+  [`static/img/campus/`](static/img/campus/): the Main Quad, Altgeld Hall,
+  the Alma Mater, the Illini Union in autumn and in summer, and a café
+  table. All are public domain or CC0, so they need no credit, and none is
+  shown. They are WebP, at most 720 px wide. Text never sits on a bare photo:
+  it is on a solid enough panel or chip.
+- **Type and icons.** Unbounded for headings, names and figures, and Plus
+  Jakarta Sans for everything else. Both are variable fonts under the SIL Open
+  Font License 1.1, self-hosted with their licences in `static/fonts/`, so a
+  page makes no third-party request. The line icons are from lucide (ISC) and
+  are written into the stylesheet.
+- **Motion.** A page's main content comes in once, as it scrolls into view.
+  On the home page the pass settles in place, and its photo stamp and two
+  notes pop in with a spring. With a mouse, the pass tilts a little toward
+  the pointer. It is drawn with [Motion](https://motion.dev) 14.12 (MIT), the
+  plain-JavaScript build of the Framer Motion library, self-hosted in
+  `static/vendor/motion/`. Framer Motion's own components need React, which
+  this site does not use. Nothing keeps moving. People who ask their system for
+  reduced motion get no motion, and nothing is hidden when JavaScript is off.
+- **Accessibility (WCAG 2.1 AA).** Every text colour is measured and listed in
+  the stylesheet. A script measured all the text on 22 pages at 1440 px and
+  390 px wide: everything reaches 4.5:1 (3:1 for large text). Text on a
+  gradient was checked against each colour in the gradient. Lighthouse scores
+  accessibility 100 on the home page (signed out and in), the login, the
+  roster, a profile, the profile form and a match. Focus is always visible,
+  every icon sits next to its label, and every page fits a 320 px screen
+  without scrolling sideways.
 
 The design is in [`static/css/quadconnect.css`](static/css/quadconnect.css),
 whose first comment explains it.
@@ -392,6 +470,11 @@ XL models. Without it, suggestions are saved as "not checked", nothing is
 sent anywhere, and the notebook skips its XL category.
 
 ## P1-A5 features
+
+> Since December 2026, students log in only with their Illinois account (see
+> [Illinois login](#illinois-login)): Google sign-in, the sign-up form and
+> student passwords are gone, and staff use `/admin/login/`. The parts below
+> describe P1-A5 as it was submitted.
 
 Built on `feature/p1-a5`, cut from `main` after P1-A4. Tests are in
 [`connect/tests_a5.py`](connect/tests_a5.py). The public API, its Vega-Lite
@@ -918,10 +1001,10 @@ followed, and what any other host would need:
    the site is served over HTTPS. That flag also makes Django trust the host's
    `X-Forwarded-Proto` header. Without it, Django thinks requests arrive over
    `http`, so the chart specs would send an HTTPS page to `http://` data,
-   which browsers block, and Google sign-in would send Google an `http://`
-   callback address that is not registered. For Google sign-in, also set
-   `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (see
-   [P1-A5, Part 2](#part-2-continue-with-google)).
+   which browsers block, and the Illinois login would send Microsoft an
+   `http://` callback address that is not registered. Also set
+   `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET` (see
+   [Illinois login](#illinois-login)).
 4. `python manage.py collectstatic --noinput`, then
    `python manage.py check --deploy`.
 5. The WSGI application `quadconnect.wsgi:application`, which defaults to the
@@ -938,9 +1021,9 @@ followed, and what any other host would need:
 Two things to check on the host:
 
 - **Outbound HTTPS to `opentdb.com`**, for the icebreakers, and to
-  `*.googleapis.com`, where Google sign-in checks the code Google sends back.
-  PythonAnywhere's free plan only reaches sites on its allowlist, and both
-  are on it. Without opentdb.com, the icebreakers page says the questions
+  `login.microsoftonline.com` and `graph.microsoft.com`, where the Illinois
+  login trades Microsoft's code for the student's profile. PythonAnywhere's
+  free plan only reaches sites on its allowlist, and all three are on it. Without opentdb.com, the icebreakers page says the questions
   could not be loaded, and the rest of the site works.
 - **Memory:** a worker uses about 90 MB with the site loaded, and about 170 MB
   once it has drawn chart images, because vl-convert's renderer starts with
@@ -980,7 +1063,7 @@ be extended on the Web tab once a month.
 ## Continuous integration
 
 Every push to the branch the current work is built on (now
-`p1-A10-plans`) runs one GitHub Actions check, **Deploy / test (push)**,
+`feat/frontend`) runs one GitHub Actions check, **Deploy / test (push)**,
 defined in [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Its
 single job runs, in order (with `AI_LOCAL_ENABLED=0` and `AI_EMBED_ENABLED=0`,
 so CI never downloads a model; the tests replace both):
@@ -998,10 +1081,10 @@ so CI never downloads a model; the tests replace both):
 5. `verify_constraints`, then the test suite (`manage.py test connect`)
 6. `check --deploy` and `collectstatic` with production settings
 7. a smoke test that boots the production build:
-   - signed out, 18 URLs: the public ones open, pages redirect to the login
-     page, and APIs answer `401`;
-   - it then logs in as `tester` through the login form, as a browser
-     would;
+   - signed out, 19 URLs: the public ones open, sign-up and password reset
+     are gone (`404`), pages redirect to the login page, and APIs answer `401`;
+   - it then logs in as `tester` through the staff login form
+     (`/admin/login/`), as a browser would;
    - signed in, it checks the status and Content-Type of 34 URLs, at least
      one for every route;
    - it also checks the hashed stylesheet's `immutable` cache header and the
@@ -1030,8 +1113,9 @@ Copy `.env.example` → `.env`. `.env` is gitignored and must never be committed
 | `DJANGO_SETTINGS_MODULE` | Which settings module to load. |
 | `DJANGO_ALLOWED_HOSTS` | Comma-separated. Required in production. |
 | `DJANGO_SECURE_SSL` | `1` behind TLS: HSTS, SSL redirect, secure cookies. |
-| `GOOGLE_CLIENT_ID` | Google OAuth client ID. Required in production. In development, leave it empty to hide "Continue with Google". |
-| `GOOGLE_CLIENT_SECRET` | That client's secret. Required when `GOOGLE_CLIENT_ID` is set. |
+| `MICROSOFT_CLIENT_ID` | The Illinois login's app (client) ID. Required in production. Empty in development, the login page says login is not set up. |
+| `MICROSOFT_CLIENT_SECRET` | That app's client secret. Required when `MICROSOFT_CLIENT_ID` is set. |
+| `MICROSOFT_TENANT_ID` | Optional: the directory to log in to. Default: the University of Illinois's. |
 | `DJANGO_DB_PATH` | Optional: the SQLite file to use. Unset, the committed `db.sqlite3`; the live site keeps its own outside the repository. |
 | `DJANGO_MEDIA_ROOT` | Optional: where profile photos are kept. Unset, `media/` here (git ignores it); the live site keeps them outside the repository. |
 | `MAPS_API_KEY` | Placeholder for the Screen 8 campus map. Dummy value. |
@@ -1083,20 +1167,19 @@ Copy `.env.example` → `.env`. `.env` is gitignored and must never be committed
 | `/api/icebreakers/` | `connect:api-icebreakers` | FBV, `JsonResponse`; calls Open Trivia DB | A4 |
 | `/vega-lite/<chart>.vl.json` | `connect:vega-spec` | FBV, `JsonResponse` | A4 |
 | `/vega-lite/<chart>.png`, `.jpg` | `connect:vega-image` | FBV, `image/png` or `image/jpeg` | A4 |
-| `/accounts/login/` | `account_login` | django-allauth, template `account/login.html` | A5 |
-| `/accounts/signup/` | `account_signup` | django-allauth, template `account/signup.html` | A5 |
+| `/accounts/login/` | `account_login` | django-allauth, template `account/login.html`: the Illinois login | A5 |
 | `/accounts/logout/` | `account_logout` | django-allauth, POST to log out | A5 |
-| `/accounts/google/login/` | `google_login` | django-allauth, POST: sends the browser to Google | A5 |
-| `/accounts/google/login/callback/` | `google_callback` | django-allauth: Google sends the browser back here | A5 |
-| `/admin/` | — | Django Admin | A1 |
+| `/accounts/microsoft/login/` | `microsoft_login` | django-allauth, POST: sends the browser to the university's Microsoft login | Illinois login |
+| `/accounts/microsoft/login/callback/` | `microsoft_callback` | django-allauth: Microsoft sends the browser back here | Illinois login |
+| `/admin/` | — | Django Admin; `/admin/login/` is the staff password login | A1 |
 
 Every route of the app is named and namespaced under `connect`, so templates
 reverse them with `{% url 'connect:match-list' %}` rather than hard-coding
-paths. `/accounts/` holds the rest of allauth's pages too (password change,
-connected accounts); the table lists the ones the site links to.
+paths. `/accounts/` holds a few more of allauth's pages (connected accounts,
+login errors); the table lists the ones the site uses.
 
 **Access (since P1-A5).** Every route needs a login except `/`, `/privacy/`,
-`/api/summary/` and the sign-in pages under `/accounts/`. `/admin/` has its
+`/api/summary/` and the login pages under `/accounts/`. `/admin/` has its
 own login, for staff.
 
 ---
@@ -1113,16 +1196,16 @@ own login, for staff.
 ├── rag/                          P1-A8 (not Django): rag_system.ipynb, rag_analysis.md, README, requirements, data/, results/
 ├── db.sqlite3                    committed: seed data only (P1-A4 deploys it)
 ├── templates/                    site-wide templates
-│   ├── account/                  login, sign-up and logout pages (allauth)
+│   ├── account/                  login and logout pages, the Illinois login button (allauth)
 │   └── allauth/                  puts allauth's other pages in base.html
 ├── ruff.toml                     lint rules, shared by CI and local runs
 ├── .github/workflows/deploy.yml  CI: the one "Deploy / test" check
 ├── .env.example                  committed; copy to .env
 ├── static/                       site-wide static files ({% static %})
 │   ├── css/quadconnect.css       the whole design, and the icons as masks
-│   ├── img/                      logo.svg (header and favicon), the campus photo, CREDITS.txt
-│   ├── fonts/                    Figtree and Bricolage Grotesque (SIL Open Font License)
-│   ├── js/site.js                the "More" menu and each page's entrance
+│   ├── img/                      logo.svg (header and favicon); campus/, six campus photos (public domain, CC0)
+│   ├── fonts/                    Unbounded and Plus Jakarta Sans (SIL Open Font License)
+│   ├── js/site.js                the "More" menu, each page's entrance, the home page's pass
 │   ├── js/charts.js              draws the Vega-Lite charts (vega-embed)
 │   └── vendor/                   vega/ (BSD-3-Clause), motion/ (MIT), lucide/ (ISC licence of the icons)
 ├── docs/
@@ -1158,13 +1241,13 @@ own login, for staff.
     ├── ai_venues.py              the external API that checks venue suggestions
     ├── tests.py                  45 tests, one class per P1-A3 section
     ├── tests_a4.py               42 tests, one class per P1-A4 part
-    ├── tests_a5.py               25 tests: access, navigation, accounts, Google
+    ├── tests_a5.py               23 tests: access, navigation, the staff login, the Illinois login
     ├── tests_a6.py               61 tests: the local model's pipeline, the API check, hygiene
     ├── tests_a9.py               37 tests: the embedding step, the time limit and the page (Part 1); the request check (Part 3)
     ├── urls.py                   all routes named
     ├── admin.py                  all 9 models registered, with inlines
     ├── templates/connect/        base.html, shared entity_list.html, pages; _person.html (a student's card),
-    │                             _weekend.html (the free-time grid), _photo_credit.html
+    │                             _weekend.html (the free-time grid)
     └── management/commands/
         ├── seed_demo_data.py     idempotent sample data
         ├── verify_constraints.py proves constraints and on_delete rules

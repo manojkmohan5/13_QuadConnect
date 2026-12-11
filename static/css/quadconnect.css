@@ -1,170 +1,178 @@
 /*
- * QuadConnect site stylesheet.
+ * QuadConnect site stylesheet: "QuadPass".
  *
  * Loaded by connect/templates/connect/base.html via {% static %}. In
- * development it is served straight from this directory; in production
- * `collectstatic` copies it into STATIC_ROOT under a content-hashed name
- * (quadconnect.<hash>.css) and WhiteNoise serves it with a far-future cache
- * header. See docs/notes/notes.txt, "Static files" and "Cache busting".
+ * production `collectstatic` copies it under a content-hashed name and
+ * WhiteNoise serves it with a far-future cache header (docs/notes/notes.txt,
+ * "Static files" and "Cache busting").
  *
- * The look: a campus meetup app. A light wash of colour behind every page,
- * from a warm orange tint to a cool blue one, Illini-blue ink, white cards.
- * Signed in, it is laid out as one: the navigation is a column on the left
- * of a wide screen and a tab bar along the bottom of a small one, and a
- * student is a card with their name over a block of colour.
- * Colour is kept for the things a student looks at, and each one has a job:
+ * The idea: a match is a pass to a weekend meetup on campus. The page is a
+ * warm paper wash lit by soft Illini orange from the top left and blue from
+ * the right; cards are white; the match itself is drawn as a ticket, with a
+ * perforated stub where you check in. Headlines are Unbounded, wide and
+ * round; the interface is Plus Jakarta Sans. A word that matters sits on a
+ * tilted orange tab (.hl). The logo is four people in a ring, the quad,
+ * joined around a spark, flat Illini orange and white on an Illini-blue tile.
  *
- *   orange  the brand and the one accent: the main action, the current page,
- *           a chip that matches your search
- *   blue    Friend Connect (1-on-1)
- *   purple  Squad Connect (4-8 students)
+ * Colour has jobs, and never works alone (every tone sits beside its words):
+ *
+ *   orange  the brand: the main action, the current page, a matching chip,
+ *           and Squad Connect (4-8 students)
+ *   blue    the ink (Illini blue), links, and Friend Connect (1-on-1)
  *   green   free time, and "yes": confirmed, accepted, approved
+ *   red     declined, cancelled, errors
  *
- * Colour never says anything alone: every tone sits next to its label.
+ * Contrast (WCAG 2.1 AA): every text colour below was measured against the
+ * surface it sits on, and the page's colours against the darkest point of
+ * its orange wash. Text needs 4.5:1, large text and the edges of controls
+ * 3:1. Text on a photograph always sits on a solid enough panel.
  *
- * One photograph, the Illini Union across the Main Quad in autumn, sits
- * behind the home page's headline and the sign-in pages (see "Scene").
- * Every other page has only the wash behind it, so the students are what
- * you look at.
- *
- * Every text/background pair below was measured against WCAG 2.1 AA:
- * 4.5:1 for text, 3:1 for UI boundaries and graphics. Re-measure any new
- * colour before committing it - several "looks fine" greys have failed.
- *
- * Sizes sit on a 4px grid: spacing, heights and radii are multiples of 4
- * (2 inside small controls). One easing curve, and only colour, shadow and
- * a small press scale ever move.
+ * Motion: only colour, shadow, opacity and small moves transition, and
+ * nothing keeps moving. Entrances run once (static/js/site.js, with Motion),
+ * and not at all for people who ask for reduced motion.
  */
 
-/* --- Fonts --------------------------------------------------------------
-   Figtree for the interface, Bricolage Grotesque for headings, names and
-   figures. Both are self-hosted variable woff2 files (SIL OFL 1.1, see
-   ../fonts/OFL-*.txt): no third-party request at page load, which fits a
-   product whose whole premise is student privacy. */
+/* --- Fonts ---------------------------------------------------------------
+   Both SIL Open Font License 1.1 (../fonts/OFL-*.txt), self-hosted so a page
+   makes no third-party request; variable, so one file each covers every
+   weight. Unbounded for headlines, names and figures; Plus Jakarta Sans for
+   everything else. */
 @font-face {
-  font-family: "Figtree";
+  font-family: "Unbounded";
   font-style: normal;
-  font-weight: 300 900;
+  font-weight: 200 900;
   font-display: swap;
-  src: url("../fonts/figtree-latin-wght-normal.woff2") format("woff2");
+  src: url("../fonts/unbounded-latin-wght-normal.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Bricolage Grotesque";
+  font-family: "Plus Jakarta Sans";
   font-style: normal;
   font-weight: 200 800;
   font-display: swap;
-  src: url("../fonts/bricolage-grotesque-latin-wght-normal.woff2") format("woff2");
+  src: url("../fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
 }
 
 :root {
-  /* The page: a wash from --bg-warm (top left) through --bg to --bg-cool
-     (bottom right). "On the page" below means on the darkest of the three,
-     so the figure holds anywhere on the wash. */
-  --bg-warm: #ffe9db;
-  --bg: #fbf7f2;
-  --bg-cool: #e3ecfb;
-  --card: #ffffff;
-  --raised: #f3f0ea;
-  --ink: #13294b;            /* 14.5:1 on --card, 12.2:1 on the page */
-  --ink-2: #44506a;          /* 8.1:1 on --card, 6.8:1 on the page, 7.1:1 on --raised */
-  --muted: #566076;          /* 6.3:1 on --card, 5.3:1 on the page, 5.5:1 on --raised */
+  color-scheme: light;
+
+  --bg: #f6f2ec;             /* warm paper, under the two washes */
+  --surface: #ffffff;
+  --surface-2: #f3f5fa;      /* insets, quiet pills, table heads */
   --line: rgba(19, 41, 75, 0.12);
-  --field-border: #717a8d;   /* 4.3:1 on --card, 3.6:1 on the page - WCAG 1.4.11 */
+  --line-strong: rgba(19, 41, 75, 0.24);
+  --deep: #13294b;           /* Illini blue: the dark panels */
 
-  /* Orange: the brand. As a fill it carries --ink, never white (3.05:1). */
-  --orange: #ff5f05;         /* --ink on it: 4.76:1 */
-  --orange-hover: #ff7a2e;   /* --ink on it: 5.58:1 */
-  --orange-ink: #ad3a08;     /* as text: 6.2:1 on --card, 5.2:1 on the page, 5.5:1 on --orange-soft */
-  --orange-soft: #ffefe5;
+  /* Text. Ratios: on white, then on the page at its darkest. */
+  --ink: #13294b;            /* 14.6:1, 12.4:1 */
+  --ink-2: #33435e;          /* 10.0:1, 8.5:1 */
+  --muted: #55617a;          /* 6.2:1, 5.3:1 */
+  --link: #1d4ed8;           /* 6.7:1, 5.7:1, and underlined */
+  --field-border: #7c879c;   /* 3.6:1 against a field - WCAG 1.4.11 */
+  --focus: #1d4ed8;          /* the focus ring */
+  --focus-on-dark: #ffc89e;  /* ... on Illini blue: 10:1 */
 
-  /* Blue, purple and green as fills carry white: 6.1:1, 6.7:1, 5.4:1.
-     Their -ink shades are for text on their -soft tints: 7.0:1, 7.6:1, 5.9:1. */
-  --blue: #1f5fbf;
-  --blue-ink: #1a4e9e;
-  --blue-soft: #e8f0fc;
-  --purple: #6b3fc4;
-  --purple-ink: #5530a6;
-  --purple-soft: #f1ebfc;
-  --green: #17794a;
-  --green-ink: #14693d;
-  --green-soft: #e3f5ea;
+  --orange: #ff6a14;         /* fills; carries --ink at 5.0:1 */
+  --orange-soft: #ffe8d9;
+  --orange-text: #b23f06;    /* 5.8:1, 4.9:1 on --orange-soft */
+  --blue: #2f6bff;
+  --blue-deep: #1f4fd1;      /* carries white at 6.8:1 */
+  --blue-soft: #e4ecff;
+  --blue-text: #1d4ed8;      /* 6.7:1, 5.7:1 on --blue-soft */
+  --green: #18a058;          /* 3.4:1 on white, as a shape */
+  --green-soft: #dcf4e6;
+  --green-text: #11743a;     /* 5.9:1, 5.1:1 on --green-soft */
+  --red: #e5484d;
+  --red-soft: #fde5e4;
+  --red-text: #b42318;       /* 6.6:1, 5.5:1 on --red-soft */
+  --amber: #f5a524;
+  --amber-soft: #fff1d6;
+  --amber-text: #8a5300;     /* 6.3:1, 5.7:1 on --amber-soft */
 
-  --danger: #b42318;         /* 6.6:1 on --card, 5.8:1 on --danger-soft */
-  --danger-soft: #fdecea;
-  --warn: #8a5a00;           /* 5.5:1 on --warn-soft */
-  --warn-soft: #fff5e0;
+  /* The main action: orange, with Illini-blue words (5.0:1 at its darkest). */
+  --g-cta: linear-gradient(135deg, #ffa15c 0%, #ff7a1a 100%);
+  --g-cta-hover: linear-gradient(135deg, #ff9447 0%, #ff6a14 100%);
 
-  --r-control: 12px;
-  --r-card: 20px;
-  --r-inner: 12px;           /* inside a card with 8px padding: 20 - 8 */
-  --shadow: 0 1px 2px rgba(19, 41, 75, 0.05);
-  --shadow-float: 0 8px 24px rgba(19, 41, 75, 0.1);
-  --font: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-          Helvetica, Arial, sans-serif;
-  --display: "Bricolage Grotesque", "Figtree", -apple-system, BlinkMacSystemFont,
-             "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --f-display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --f-ui: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+
+  --r-s: 12px;
+  --r-m: 18px;
+  --r-l: 24px;
+  --r-xl: 32px;
+  --shadow: 0 1px 2px rgba(19, 41, 75, 0.06), 0 12px 32px -20px rgba(19, 41, 75, 0.4);
+  --shadow-float: 0 2px 6px rgba(19, 41, 75, 0.06), 0 30px 60px -30px rgba(19, 41, 75, 0.5);
+  --glow: 0 10px 26px -10px rgba(255, 106, 20, 0.6);
+  --blur: blur(16px) saturate(160%);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --container: 1120px;
-  --tabs: 64px;              /* height of the tab bar on small screens */
-  --side: 256px;             /* width of the side navigation on wide screens */
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --container: 1180px;
+  --tabs: 68px;              /* the tab bar on small screens */
+  --side: 256px;             /* the side navigation on wide screens */
 
   /* The tone of a thing: set by the classes under "Tones" below. */
-  --tone: var(--ink-2);
+  --tone: var(--muted);
   --tone-ink: var(--ink-2);
-  --tone-soft: var(--raised);
+  --tone-soft: var(--surface-2);
+  --tone-face: linear-gradient(135deg, #ffd2b0, #c7d7ff);
+  --tone-grad: linear-gradient(155deg, #2a3f66 0%, #13294b 60%, #0b1730 100%);
 }
 
 /* --- Base --------------------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
 
 body {
   margin: 0;
-  font: 16px/1.5 var(--font);
-  background: var(--bg);
-  color: var(--ink);
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  font: 400 16px/1.6 var(--f-ui);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
-/* The wash. It is fixed to the window, so a long page does not stretch it,
-   and it sits behind everything. Both ends are light: every text colour was
-   measured against the darker of them (see the palette above). */
+/* The two washes, fixed to the window so a long page does not stretch
+   them. The orange one is the darkest point the page's text can sit on. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(135deg, var(--bg-warm) 0%, var(--bg) 45%, var(--bg-cool) 100%);
-}
-@media print {
-  body::before { display: none; }
+  pointer-events: none;
+  background:
+    radial-gradient(70vmax 60vmax at -12% -18%, rgba(255, 138, 61, 0.22), transparent 62%),
+    radial-gradient(60vmax 60vmax at 112% 2%, rgba(77, 134, 255, 0.2), transparent 62%),
+    radial-gradient(80vmax 50vmax at 50% 125%, rgba(255, 186, 140, 0.2), transparent 70%),
+    var(--bg);
 }
 
-h1, h2, h3 { line-height: 1.2; }
+h1, h2, h3 { line-height: 1.15; font-weight: 700; text-wrap: balance; }
 p { margin: 0 0 12px; }
 p:last-child { margin-bottom: 0; }
 
-a { color: var(--orange-ink); text-underline-offset: 3px; }
+a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:hover { color: var(--ink); }
 
 img { max-width: 100%; height: auto; }
 
 code {
   font: 0.875em var(--mono);
-  background: var(--raised);
+  background: var(--surface-2);
+  color: var(--ink);
   padding: 2px 6px;
+  border: 1px solid var(--line);
   border-radius: 6px;
 }
-/* Long ORM calls and URLs wrap instead of widening the page (WCAG 1.4.10).
-   break-word, not anywhere: it leaves min-content alone, so flex items such
-   as the nav links still wrap whole rather than breaking mid-word. */
+/* Long ORM calls and URLs wrap instead of widening the page (WCAG 1.4.10). */
 code, a { overflow-wrap: break-word; }
 
-/* WCAG 2.1 2.4.7 - focus is always visible, never removed. Ink, not
-   orange: 12.2:1 on the page, and still clear beside an orange button. */
+::selection { background: #ffd2b3; color: var(--ink); }
+
+/* WCAG 2.4.7 - focus is always visible, never removed: a blue ring, and a
+   light one on the Illini-blue panels (.on-dark). */
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
@@ -172,29 +180,31 @@ select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible,
 [tabindex="0"]:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 2px;
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
+.on-dark { color: #ffffff; }
+.on-dark :focus-visible { outline-color: var(--focus-on-dark); }
+.on-dark a:not(.btn) { color: #ffd0a8; }
+.on-dark a:not(.btn):hover { color: #ffffff; }
 
-/* Placeholders at 6.3:1 on white (WCAG 1.4.3); browsers default to ~2.5:1. */
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 
-/* WCAG 2.1 2.4.1 - let keyboard users skip the navigation. */
+/* WCAG 2.4.1 - let keyboard users skip the navigation. */
 .skip-link {
   position: absolute;
-  left: 12px;
-  top: -64px;
+  left: 16px;
+  top: -80px;
   z-index: 100;
   background: var(--ink);
   color: #ffffff;
-  padding: 12px 16px;
-  border-radius: var(--r-control);
-  font-weight: 600;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-weight: 700;
+  transition: top 180ms var(--ease);
 }
 .skip-link:hover { color: #ffffff; }
-.skip-link:focus { top: 12px; }
-/* <main> takes focus only as the skip link's (or a redirect's #main)
-   target. It is not a control and never in the Tab order, so no ring. */
+.skip-link:focus { top: 16px; }
 main[tabindex="-1"]:focus { outline: none; }
 
 .visually-hidden {
@@ -206,6 +216,35 @@ main[tabindex="-1"]:focus { outline: none; }
   white-space: nowrap;
   border: 0;
 }
+
+/* A word that matters, on a tilted orange tab. The words are there anyway,
+   so they read the same to a screen reader. */
+.hl {
+  display: inline-block;
+  padding: 0 0.14em 0.04em;
+  border-radius: 0.2em;
+  background: var(--orange);
+  color: var(--ink);
+  rotate: -2deg;
+  line-height: 1.08;
+}
+.hl.blue { background: var(--blue-deep); color: #ffffff; rotate: 1.5deg; }
+@media (forced-colors: active) {
+  .hl { border: 2px solid CanvasText; }
+}
+
+/* A section's small label: an orange rule, then capitals. */
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font: 700 13px/1.2 var(--f-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--orange-text);
+}
+.kicker::before { content: ""; width: 22px; height: 3px; border-radius: 3px; background: var(--orange); }
 
 /* --- Icons ---------------------------------------------------------------
    Line icons from lucide (ISC, see ../vendor/lucide/LICENSE), drawn as a
@@ -228,44 +267,80 @@ main[tabindex="-1"]:focus { outline: none; }
 
 /* --- Tones ---------------------------------------------------------------
    k- is the kind of a thing, s- is its state. A badge with a tone gets a
-   dot; a tile or a card top gets the fill. */
-.k-friend { --tone: var(--blue); --tone-ink: var(--blue-ink); --tone-soft: var(--blue-soft); }
-.k-squad { --tone: var(--purple); --tone-ink: var(--purple-ink); --tone-soft: var(--purple-soft); }
-.s-proposed, .s-pending { --tone: var(--orange); }
+   dot; a tile gets the tint; a card top or a banner gets the gradient,
+   which keeps white text at 5:1 or more from its lightest corner. */
+.k-friend {
+  --tone: var(--blue);
+  --tone-ink: var(--blue-text);
+  --tone-soft: var(--blue-soft);
+  --tone-face: #c7d7ff;
+  --tone-grad: linear-gradient(155deg, #2b63f0 0%, #1a3fa8 48%, #0c1c52 100%);
+}
+.k-squad {
+  --tone: var(--orange);
+  --tone-ink: var(--orange-text);
+  --tone-soft: var(--orange-soft);
+  --tone-face: #ffcfab;
+  --tone-grad: linear-gradient(155deg, #c2410c 0%, #8f2c05 52%, #4a1503 100%);
+}
+.k-indoor { --tone-ink: var(--blue-text); --tone-soft: var(--blue-soft); }
+.k-outdoor { --tone-ink: var(--green-text); --tone-soft: var(--green-soft); }
+.s-proposed, .s-pending { --tone: var(--amber); }
 .s-confirmed, .s-accepted { --tone: var(--green); }
-.s-completed { --tone: var(--ink); }
-.s-cancelled, .s-declined { --tone: var(--danger); }
+.s-completed { --tone: var(--muted); }
+.s-cancelled, .s-declined { --tone: var(--red); }
 /* The icon in a tile follows the kind of the row it is in. */
 .k-friend .tile .icon { --i: var(--i-user-round); }
 .k-squad .tile .icon { --i: var(--i-users-round); }
 .k-indoor .tile .icon { --i: var(--i-building-2); }
 .k-outdoor .tile .icon { --i: var(--i-trees); }
 
-/* --- Header ------------------------------------------------------------- */
+/* --- Header ---------------------------------------------------------------
+   Signed out: a floating white bar at the top. Signed in, it becomes a
+   column on the left of a wide screen, and a tab bar along the bottom of a
+   small one (see "The app shell"). */
 header.site {
-  background: var(--card);
-  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: 12px 16px 0;
 }
 .bar {
   max-width: var(--container);
   margin: 0 auto;
-  padding: 0 24px;
-  min-height: 64px;
+  min-height: 62px;
   display: flex;
   align-items: center;
-  gap: 8px 24px;
+  gap: 8px 20px;
   flex-wrap: wrap;
+  padding: 8px 10px 8px 12px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid var(--line);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: 0 1px 2px rgba(19, 41, 75, 0.05), 0 16px 40px -28px rgba(19, 41, 75, 0.55);
 }
 .brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 10px;
   color: var(--ink);
-  font: 600 20px/1 var(--display);
+  font: 700 18px/1 var(--f-display);
+  letter-spacing: -0.03em;
   text-decoration: none;
 }
 .brand:hover { color: var(--ink); }
-.brand img { width: 32px; height: 32px; display: block; }
+.brand img {
+  width: 38px;
+  height: 38px;
+  display: block;
+  border-radius: 25%;
+  transition: rotate 700ms var(--spring);
+}
+/* A quarter turn: the four people trade places. */
+.brand:hover img { rotate: 90deg; }
+.brand em { font-style: normal; color: var(--orange-text); }
 
 nav.site { display: flex; align-items: center; gap: 4px; }
 nav.site a,
@@ -273,21 +348,21 @@ nav.site summary {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
   color: var(--ink-2);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+  transition: background-color 180ms var(--ease), color 180ms var(--ease);
 }
 nav.site a:hover,
-nav.site summary:hover { color: var(--ink); background: var(--raised); }
-/* The current section: a surface step, heavier text and an orange icon. */
-nav.site .active { color: var(--ink); background: var(--raised); font-weight: 600; }
-nav.site .active::before { background-color: var(--orange-ink); }
+nav.site summary:hover { color: var(--ink); background: var(--surface-2); }
+/* The current section: a warm step, heavier text and an orange icon. */
+nav.site .active { color: var(--ink); background: var(--orange-soft); font-weight: 700; }
+nav.site .active::before { background-color: var(--orange-text); }
 
 /* "More": the pages about QuadConnect itself, behind one disclosure. */
 nav.site details { position: relative; }
@@ -295,53 +370,67 @@ nav.site summary { list-style: none; }
 nav.site summary::-webkit-details-marker { display: none; }
 nav.site .menu {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 10px);
   right: 0;
   z-index: 30;
-  min-width: 200px;
+  min-width: 210px;
   padding: 8px;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  background: var(--card);
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 18px;
   box-shadow: var(--shadow-float);
 }
-nav.site .menu a { border-radius: 8px; }
+nav.site .menu a { border-radius: 12px; }
 
 /* Account links, right of the navigation (P1-A5). */
-.account { display: flex; align-items: center; gap: 12px; margin-left: auto; font-size: 14px; }
-.account .who { color: var(--muted); overflow-wrap: anywhere; }
-.account .face { width: 36px; height: 36px; font-size: 14px; background: var(--ink); }
-.account .who strong { color: var(--ink); font-weight: 600; }
+.account { display: flex; align-items: center; gap: 10px; margin-left: auto; font-size: 14px; }
+.account .who { color: var(--muted); overflow-wrap: anywhere; line-height: 1.35; }
+.account .who strong { color: var(--ink); font-weight: 700; }
 .account form { margin: 0; }
 .account a,
 .account button {
   display: inline-flex;
   align-items: center;
-  height: 36px;
-  padding: 0 12px;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-2);
-  font: 500 15px var(--font);
+  font: 600 15px var(--f-ui);
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+  transition: background-color 180ms var(--ease), color 180ms var(--ease), box-shadow 220ms var(--ease);
 }
-.account button { border-color: var(--field-border); color: var(--ink); }
+.account button { border-color: var(--line-strong); color: var(--ink); }
 .account a:hover,
-.account button:hover { color: var(--ink); background: var(--raised); }
-.account a.active { color: var(--ink); font-weight: 600; }
-/* Sign up is the one orange thing in the header. */
-.account a.signup { background: var(--orange); color: var(--ink); font-weight: 600; padding: 0 16px; }
-.account a.signup:hover { background: var(--orange-hover); color: var(--ink); }
+.account button:hover { color: var(--ink); background: var(--surface-2); }
+/* Log in is the one orange thing in the bar. */
+.account a.login {
+  background: var(--g-cta);
+  color: var(--ink);
+  font-weight: 700;
+  padding: 0 18px;
+  box-shadow: var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.account a.login::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  -webkit-mask: var(--i-arrow-up-right) center / contain no-repeat;
+  mask: var(--i-arrow-up-right) center / contain no-repeat;
+}
+.account a.login:hover { color: var(--ink); background: var(--g-cta-hover); }
 /* Signed in: the face and "Signed in as" are one link, to your profile. */
-.account a.me { gap: 10px; height: auto; min-height: 44px; min-width: 0; padding: 4px 12px 4px 4px; }
+.account a.me { gap: 10px; min-height: 48px; min-width: 0; padding: 4px 14px 4px 4px; }
+.account .face { width: 38px; height: 38px; font-size: 14px; }
 .account .me .who { display: block; }
-.account .me .to { display: block; color: var(--orange-ink); font-weight: 600; }
+.account .me .to { display: block; color: var(--orange-text); font-weight: 700; }
 
 /* --- Layout ------------------------------------------------------------- */
 main {
@@ -349,100 +438,143 @@ main {
   width: 100%;
   max-width: var(--container);
   margin: 0 auto;
-  padding: 32px 24px 80px;
+  padding: 40px 24px 96px;
 }
-main.narrow { max-width: 512px; }
-main.reading { max-width: 768px; }
+main.narrow { max-width: 520px; }
+main.reading { max-width: 800px; }
 /* The home page runs edge to edge: its sections centre themselves (.wrap). */
-main.wide { max-width: none; padding: 0 0 80px; }
+main.wide { max-width: none; padding: 0 0 96px; }
 main.wide > .messages { max-width: var(--container); margin: 16px auto; padding: 0 24px; }
 .wrap { max-width: var(--container); margin: 0 auto; padding: 0 24px; }
 
 h1.page {
-  font: 600 32px/1.15 var(--display);
-  letter-spacing: -0.01em;
-  margin: 0 0 8px;
+  font: 700 clamp(28px, 3.4vw, 40px)/1.12 var(--f-display);
+  letter-spacing: -0.035em;
+  margin: 0 0 10px;
 }
-p.sub { margin: 0 0 24px; color: var(--ink-2); max-width: 68ch; }
+p.sub { margin: 0 0 28px; color: var(--ink-2); max-width: 68ch; font-size: 17px; }
 h2.section {
-  font: 600 20px/1.3 var(--display);
-  margin: 40px 0 12px;
+  font: 700 clamp(19px, 1.9vw, 23px)/1.25 var(--f-display);
+  letter-spacing: -0.03em;
+  margin: 48px 0 16px;
 }
-.card-title { font-size: 18px; font-weight: 600; line-height: 1.3; margin: 0 0 4px; }
+.card-title { font: 700 17px/1.3 var(--f-display); letter-spacing: -0.02em; margin: 0 0 6px; }
 
-.crumbs { font-size: 14px; margin: 0 0 12px; color: var(--muted); }
+.crumbs { font-size: 14px; margin: 0 0 14px; color: var(--muted); }
 .crumbs a { color: var(--ink-2); }
 
 /* --- Buttons ------------------------------------------------------------
-   Two kinds. Orange (.btn-primary) is the page's main action; ink is every
-   other submit. Buttons and chips are pills; fields and cards are not. */
+   The orange gradient (.btn-primary) is the page's main action; Illini blue
+   is every other submit. Buttons and chips are pills. */
 .btn,
-.filter button,
-.form button {
+.filter button:not(.btn),
+.form button:not(.btn) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 8px 20px;
+  min-height: 46px;
+  padding: 10px 22px;
   border-radius: 999px;
   border: 1px solid transparent;
-  font: 600 15px/1.3 var(--font);
+  font: 700 15px/1.25 var(--f-ui);
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 150ms var(--ease), border-color 150ms var(--ease),
-              transform 150ms var(--ease);
+  touch-action: manipulation;
+  transition: transform 180ms var(--ease), box-shadow 240ms var(--ease), background-color 180ms var(--ease);
 }
 .btn:active,
 .filter button:active,
-.form button:active { transform: scale(0.98); }
-.btn-primary { background: var(--orange); color: var(--ink); }
-.btn-primary:hover { background: var(--orange-hover); color: var(--ink); }
-.btn-secondary { background: var(--card); color: var(--ink); border-color: var(--field-border); }
-.btn-secondary:hover { color: var(--ink); background: var(--raised); }
-.filter button,
-.form button { background: var(--ink); color: #ffffff; }
-.filter button:hover,
-.form button:hover { background: var(--ink-2); }
+.form button:active { transform: scale(0.97); }
+.btn-primary {
+  background: var(--g-cta);
+  color: var(--ink);
+  box-shadow: var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.btn-primary:hover {
+  color: var(--ink);
+  background: var(--g-cta-hover);
+  box-shadow: 0 16px 34px -12px rgba(255, 106, 20, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line-strong); box-shadow: var(--shadow); }
+.btn-secondary:hover { background: var(--surface-2); color: var(--ink); }
+/* On an Illini-blue panel. */
+.btn-ghost { background: transparent; color: #ffffff; border-color: rgba(255, 255, 255, 0.6); }
+.btn-ghost:hover { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
+.filter button:not(.btn),
+.form button:not(.btn) { background: var(--ink); color: #ffffff; }
+.filter button:not(.btn):hover,
+.form button:not(.btn):hover { background: #1f3b69; }
 .actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+/* The Illinois login: the orange, and an arrow out to the university. */
+.sso { margin: 0; }
+.sso .btn::after {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  -webkit-mask: var(--i-arrow-up-right) center / contain no-repeat;
+  mask: var(--i-arrow-up-right) center / contain no-repeat;
+}
 
 /* --- Cards & lists ------------------------------------------------------ */
 .card {
-  background: var(--card);
+  position: relative;
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  padding: 20px;
+  border-radius: var(--r-l);
+  padding: 22px;
   box-shadow: var(--shadow);
 }
 /* Record lists are real <ul>s so screen readers announce "list, N items". */
 ul.list, ol.list { list-style: none; margin: 0; padding: 0; }
 .list > .card + .card { margin-top: 12px; }
-.card.linked { transition: box-shadow 150ms var(--ease), border-color 150ms var(--ease); }
-.card.linked:hover { box-shadow: var(--shadow-float); border-color: rgba(19, 41, 75, 0.24); }
+.card.linked { transition: transform 240ms var(--ease), box-shadow 240ms var(--ease), border-color 240ms var(--ease); }
+.card.linked:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 106, 20, 0.45);
+  box-shadow: var(--shadow-float);
+}
 
 .grid {
   display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
 }
 .grid-2 {
   display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 18px;
+  /* Two columns at most, as the name says, and one where a column would be
+     narrower than 320 px. Without the cap a wide screen fits three, and a
+     card that spans the row leaves the third empty beside the other two. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(320px, calc(50% - 9px))), 1fr));
 }
 
-/* A figure and what it counts. */
-.stat { padding: 16px 20px; }
-.stat .n {
-  font: 600 28px/1.15 var(--display);
-  font-variant-numeric: tabular-nums;
+/* A figure and what it counts: the figure large, a warm light in its corner. */
+.stat { padding: 20px 22px; overflow: hidden; }
+.stat::after {
+  content: "";
+  position: absolute;
+  right: -36px;
+  top: -36px;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 106, 20, 0.16), transparent);
+  pointer-events: none;
 }
-.stat .l { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.stat .n {
+  font: 700 36px/1.1 var(--f-display);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.stat .l { font-size: 14px; color: var(--muted); margin-top: 6px; }
 
 /* A fact that is a word, not a figure: a label over its value. */
-.fact { padding: 16px 20px; }
+.fact { padding: 18px 22px; }
 .fact .l { font-size: 14px; color: var(--muted); }
-.fact .v { font-size: 18px; font-weight: 600; margin-top: 4px; }
+.fact .v { font-size: 18px; font-weight: 700; margin-top: 4px; }
 
 .row {
   display: flex;
@@ -451,9 +583,9 @@ ul.list, ol.list { list-style: none; margin: 0; padding: 0; }
   gap: 16px;
 }
 .row > :first-child { min-width: 0; }
-.title { font-weight: 600; font-size: 17px; line-height: 1.3; }
+.title { font-weight: 700; font-size: 17px; line-height: 1.35; }
 .title a { color: var(--ink); text-decoration: none; }
-.title a:hover { color: var(--orange-ink); text-decoration: underline; }
+.title a:hover { color: var(--orange-text); text-decoration: underline; }
 .subtitle { color: var(--ink-2); font-size: 15px; margin-top: 2px; }
 .meta { margin-top: 8px; font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 16px; }
 
@@ -462,9 +594,9 @@ ul.list, ol.list { list-style: none; margin: 0; padding: 0; }
 .with-tile > .row { flex: 1; min-width: 0; }
 .tile {
   flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-inner);
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
   display: grid;
   place-items: center;
   background: var(--tone-soft);
@@ -473,18 +605,20 @@ ul.list, ol.list { list-style: none; margin: 0; padding: 0; }
 .tile .icon { width: 22px; height: 22px; }
 /* A match's tile is its date: the day, large, over the month. */
 .tile.date {
-  width: 56px;
-  height: 60px;
+  width: 58px;
+  height: 64px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   line-height: 1;
 }
-.tile.date b { font: 600 24px/1 var(--display); }
+.tile.date b { font: 700 24px/1 var(--f-display); letter-spacing: -0.04em; text-transform: none; color: var(--ink); }
 /* Beside a row: its badge, and the people in it. */
 .side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 
@@ -494,11 +628,12 @@ ul.list, ol.list { list-style: none; margin: 0; padding: 0; }
   gap: 6px;
   flex: none;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 16px;
-  padding: 4px 10px;
+  padding: 5px 11px;
   border-radius: 999px;
-  background: var(--raised);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
   color: var(--ink-2);
   white-space: nowrap;
 }
@@ -511,8 +646,12 @@ ul.list, ol.list { list-style: none; margin: 0; padding: 0; }
   border-radius: 50%;
   background: var(--tone);
 }
-.badge-ok { background: var(--green-soft); color: var(--green-ink); }
-.badge-warn { background: var(--warn-soft); color: var(--warn); }
+.badge-ok { background: var(--green-soft); border-color: rgba(17, 116, 58, 0.22); color: var(--green-text); }
+.badge-warn { background: var(--amber-soft); border-color: rgba(138, 83, 0, 0.22); color: var(--amber-text); }
+/* A badge that is a link to a view of the page (the analytics time window):
+   the one shown is marked as the menu marks the current page, in orange,
+   since green means free time and "yes". Ink on it is 12:1. */
+a.badge[aria-current="page"] { background: var(--orange-soft); border-color: rgba(178, 63, 6, 0.3); color: var(--ink); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
 .chip {
@@ -520,127 +659,140 @@ ul.list, ol.list { list-style: none; margin: 0; padding: 0; }
   align-items: center;
   gap: 4px;
   font-size: 13px;
+  font-weight: 600;
   line-height: 16px;
-  padding: 4px 10px;
+  padding: 6px 12px;
   border-radius: 999px;
-  background: var(--raised);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
   color: var(--ink);
 }
 .chip .icon { width: 14px; height: 14px; }
 .card > .chips:first-child { margin-top: 0; }
-.chip-match { background: var(--orange-soft); color: var(--orange-ink); font-weight: 600; }
-a.chip { text-decoration: none; transition: background-color 150ms var(--ease); }
-a.chip:hover { background: var(--orange-soft); color: var(--orange-ink); }
+.chip-match { background: var(--orange-soft); border-color: rgba(178, 63, 6, 0.3); color: var(--orange-text); font-weight: 800; }
+a.chip { text-decoration: none; transition: background-color 180ms var(--ease), color 180ms var(--ease); }
+a.chip:hover { background: var(--orange-soft); color: var(--orange-text); }
 
 .empty {
-  background: var(--card);
-  border: 1px dashed var(--field-border);
-  border-radius: var(--r-card);
-  padding: 40px 24px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-l);
+  padding: 44px 24px;
   text-align: center;
 }
-.empty .big { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+.empty .big { font: 700 20px/1.3 var(--f-display); letter-spacing: -0.03em; margin-bottom: 6px; }
 .empty p { color: var(--ink-2); margin: 0 auto; max-width: 480px; }
 ul.people > .empty { grid-column: 1 / -1; }
 
 .note { margin: 24px 0 0; font-size: 14px; color: var(--muted); }
+.gap-top { margin-top: 16px; }
+.stack > * + * { margin-top: 16px; }
 
 /* --- People --------------------------------------------------------------
    A student is a card, as a profile is in any meetup app: a tall block of
    colour where the photo would be, the name over it, and what they are
-   into below. There are no photos, so the block holds what the app does
-   know: the connection the student wants (its colour, and the badge says
-   it) and their initials, large. The whole card opens the profile. */
+   into below. The block's colour is the connection the student wants (the
+   badge says it); their initials, large and faint, stand in for a face.
+   The whole card opens the profile. */
 ul.people {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 20px;
+  gap: 22px;
   grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
 }
 .person {
   position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--card);
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 24px;
+  border-radius: 28px;
   padding: 8px;
   box-shadow: var(--shadow);
-  transition: box-shadow 150ms var(--ease), border-color 150ms var(--ease);
+  transition: transform 280ms var(--ease), box-shadow 280ms var(--ease), border-color 280ms var(--ease);
 }
-.person:hover { box-shadow: var(--shadow-float); border-color: rgba(19, 41, 75, 0.24); }
+.person:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255, 106, 20, 0.4);
+  box-shadow: var(--shadow-float);
+}
 /* The name's link is stretched over the whole card, so the card, not the
    name, shows the focus ring. */
-.person .title a::after { content: ""; position: absolute; inset: 0; border-radius: 24px; }
+.person .title a::after { content: ""; position: absolute; inset: 0; border-radius: 28px; }
 .person .title a:focus-visible { outline: none; }
-.person:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+.person:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; }
 .person-top,
 .portrait {
+  position: relative;
+  isolation: isolate;
   display: grid;
   overflow: hidden;
-  background: var(--tone);
+  background: var(--tone-grad);
   color: #ffffff;
 }
-.person-top { min-height: 232px; padding: 16px; border-radius: 16px; }  /* 24 - 8 */
+/* A soft light in the far corner. */
+.person-top::before,
+.portrait::before,
+.banner::before,
+.pass-top::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(90% 70% at 100% 0%, rgba(255, 255, 255, 0.18), transparent 60%);
+}
+.person-top { min-height: 240px; padding: 18px; border-radius: 21px; }  /* 28 - 8 + 1 */
 .person-top > *,
 .portrait > * { grid-area: 1 / 1; }
-/* The initials, where a face would be: large outlined letters behind the
-   name. They are decoration (the name is right there in words), so the
-   stylesheet draws them from data-initials and they are not in the page's
-   text. The outline is white, 6:1 or more on either colour. */
+/* The initials, where a face would be: large faint letters behind the name.
+   Decoration (the name is right there in words), so they are drawn from
+   data-initials and are not in the page's text. */
 .mono {
   justify-self: end;
   align-self: start;
-  margin-top: 28px;
-  font: 600 128px/0.8 var(--display);
-  letter-spacing: -0.02em;
+  margin-top: 26px;
+  font: 800 116px/0.8 var(--f-display);
+  letter-spacing: -0.07em;
+  color: rgba(255, 255, 255, 0.17);
   user-select: none;
 }
-/* The stroke is painted first and the letter filled over it in the block's
-   own colour, which leaves a clean 2px outline: a variable font's letters
-   are built from overlapping shapes, and a bare stroke would show them. */
-.mono::before {
-  content: attr(data-initials);
-  color: var(--tone);
-  -webkit-text-stroke: 4px #ffffff;
-  paint-order: stroke fill;
-}
-@supports not (-webkit-text-stroke: 4px #ffffff) {
-  .mono::before { color: #ffffff; }
-}
+.mono::before { content: attr(data-initials); }
 .over { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; }
 .person-top .badge,
-.portrait .badge { background: #ffffff; color: var(--ink); }
+.portrait .badge,
+.banner .badge,
+.pass-top .badge { background: rgba(255, 255, 255, 0.95); border-color: transparent; color: var(--ink); }
 .person-top .name { padding-right: 52px; }
-.person-top .title { font: 600 24px/1.15 var(--display); }
+.person-top .title { font: 700 23px/1.15 var(--f-display); letter-spacing: -0.03em; }
 .person-top .title a,
 .person-top .title a:hover { color: #ffffff; text-decoration: none; }
-.person-top .subtitle { color: #ffffff; font-size: 14px; margin-top: 4px; }
-.title .icon { width: 18px; height: 18px; vertical-align: -2px; margin-left: 4px; }
+.person-top .subtitle { color: #ffffff; font-size: 14px; margin-top: 6px; }
+.title .icon { width: 18px; height: 18px; vertical-align: -2px; margin-left: 6px; }
 /* The round button of a profile card. It is part of the card's one link. */
 .go {
   justify-self: end;
   align-self: end;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: #ffffff;
   color: var(--ink);
-  transition: background-color 150ms var(--ease);
+  transition: background 220ms var(--ease), transform 280ms var(--spring);
 }
-.person:hover .go { background: var(--orange); }
-.person-body { padding: 12px 8px 8px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.person:hover .go { background: var(--g-cta); transform: rotate(-45deg); }
+.person-body { padding: 14px 10px 10px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
 .person-body .chips { margin: 0; }
 .person-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
 .person-foot .meta { margin: 0; }
 
 /* The weekend grid: Saturday and Sunday by the four two-hour blocks. A
-   green square is a free block. It is drawn for the eye; role="img" and
-   its label give the same times in words. */
+   green square with a white dot is a free block. It is drawn for the eye;
+   role="img" and its label give the same times in words. */
 .weekend {
   flex: none;
   display: grid;
@@ -648,13 +800,14 @@ ul.people {
   gap: 4px;
   align-items: center;
   font-size: 12px;
+  font-weight: 600;
   line-height: 16px;
   color: var(--ink-2);
 }
 .weekend .h { text-align: center; }
 .weekend .d { padding-right: 4px; }
-.weekend .c { width: 16px; height: 16px; border-radius: 4px; background: rgba(19, 41, 75, 0.1); }
-.weekend .c.on { background: var(--green); }
+.weekend .c { width: 16px; height: 16px; border-radius: 5px; background: #e3e8f1; }
+.weekend .c.on { background: radial-gradient(circle, #ffffff 2px, transparent 2.5px), var(--green); }
 
 /* A small round avatar: a participant in a list, the people in a match. */
 .face {
@@ -664,42 +817,51 @@ ul.people {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--tone);
-  color: #ffffff;
-  font: 600 16px/1 var(--display);
+  background: var(--tone-face);
+  color: var(--ink);
+  font: 800 15px/1 var(--f-ui);
 }
 .faces { display: flex; }
-.faces .face { width: 36px; height: 36px; font-size: 12px; box-shadow: 0 0 0 2px var(--card); }
+.faces .face { width: 36px; height: 36px; font-size: 12px; box-shadow: 0 0 0 2px var(--surface); }
 .faces .face + .face { margin-left: -6px; }
-.faces .face.more { background: var(--raised); color: var(--ink-2); font-family: var(--font); }
+.faces .face.more { background: var(--surface-2); color: var(--ink); }
 
 /* The profile page: the student's card stays put beside what they said. */
-.profile { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 32px; align-items: start; }
-.portrait { position: sticky; top: 24px; min-height: 420px; padding: 24px; border-radius: 28px; }
-.portrait .mono { font-size: 176px; margin-top: 48px; }
-.portrait h1.page { margin: 0 0 4px; color: #ffffff; }
+.profile { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 1fr); gap: 32px; align-items: start; }
+.portrait {
+  position: sticky;
+  top: 24px;
+  min-height: 440px;
+  padding: 26px;
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-float);
+}
+.portrait .mono { font-size: 170px; margin-top: 44px; }
+.portrait h1.page { margin: 0 0 6px; color: #ffffff; }
 .portrait p.sub { margin: 0; color: #ffffff; font-size: 15px; }
 
 /* A student's photo, where they gave one (ProfileForm), fills the block
-   behind the name, edge to edge, and the initials step aside. The block
-   gives up its padding and the words keep it as a margin, so the grid can
-   stretch the photo over the whole block; contain: size keeps the photo
-   from setting the block's size. The name and headline then sit on a panel
-   of Illini blue at 90%, which keeps the white text at 10:1 or more over
-   any photo. */
+   behind the name, edge to edge, and the initials step aside. The name and
+   headline then sit on a dark panel at 80%, which keeps white text at 9:1
+   or more over any photo. */
 .person-top.has-photo,
 .portrait.has-photo { padding: 0; }
 .person-top.has-photo > .over,
 .person-top.has-photo > .go { margin: 16px; }
 .portrait.has-photo > .over { margin: 24px; }
 .person-top > .photo,
-.portrait > .photo { contain: size; justify-self: stretch; align-self: stretch; object-fit: cover; }
+.portrait > .photo { contain: size; justify-self: stretch; align-self: stretch; width: 100%; height: 100%; object-fit: cover; }
 .has-photo .mono { display: none; }
-.has-photo .name { background: rgba(19, 41, 75, 0.9); border-radius: 12px; }
-.person-top.has-photo .name { padding: 8px 52px 8px 12px; }
-.portrait.has-photo .name { padding: 12px 16px; }
-.headline { margin: 6px 0 0; font-size: 15px; line-height: 1.35; color: #ffffff; }
-img.face { object-fit: cover; background: var(--raised); }
+.has-photo .name {
+  background: rgba(10, 20, 40, 0.8);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border-radius: 16px;
+}
+.person-top.has-photo .name { padding: 10px 52px 10px 14px; }
+.portrait.has-photo .name { padding: 14px 18px; }
+.headline { margin: 8px 0 0; font-size: 15px; line-height: 1.4; color: #ffffff; }
+img.face { object-fit: cover; background: var(--surface-2); }
 /* The profile form: the photo you have now, beside "Remove my photo". */
 .form .field.current-photo { flex-direction: row; align-items: center; gap: 16px; }
 .current-photo .face { width: 72px; height: 72px; }
@@ -708,182 +870,428 @@ img.face { object-fit: cover; background: var(--raised); }
 .vitals {
   list-style: none;
   margin: 0 0 32px;
-  padding: 8px 20px;
+  padding: 8px 22px;
   display: flex;
   flex-wrap: wrap;
   gap: 0 28px;
-  background: var(--card);
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--r-card);
+  border-radius: var(--r-l);
   box-shadow: var(--shadow);
 }
-.vitals li { display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; font-size: 15px; }
-.vitals .icon { color: var(--muted); }
+.vitals li { display: inline-flex; align-items: center; gap: 8px; padding: 10px 0; font-size: 15px; font-weight: 600; }
+.vitals .icon { color: var(--orange-text); }
 /* An answer from onboarding, as a prompt: the question small, the answer large. */
 .prompts { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
-.prompts .fact { padding: 20px; }
-.prompts .fact .v { font: 500 22px/1.25 var(--display); margin-top: 8px; }
+.prompts .fact { padding: 22px; }
+.prompts .fact .v { font: 700 20px/1.3 var(--f-display); letter-spacing: -0.03em; margin-top: 8px; }
 
-/* The top of a match: its plan, in the colour of its kind, page-wide. */
+/* The top of a match: its pass, in the gradient of its kind, page-wide.
+   The check-in code is its stub, past a perforation. */
 .banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   gap: 24px;
   align-items: center;
   flex-wrap: wrap;
-  padding: 24px;
-  margin-bottom: 24px;
-  border-radius: 24px;
-  background: var(--tone);
+  padding: 28px;
+  margin-bottom: 28px;
+  border-radius: var(--r-xl);
+  background: var(--tone-grad);
+  box-shadow: var(--shadow-float);
   color: #ffffff;
 }
-.banner h1.page { margin: 0 0 4px; color: #ffffff; }
+.banner h1.page { margin: 0 0 6px; color: #ffffff; }
 .banner p.sub { color: #ffffff; margin: 0 0 12px; }
-.banner .badge { background: #ffffff; color: var(--ink); }
-.banner .aside { margin-left: auto; }
+.banner .aside { margin-left: auto; padding-left: 24px; border-left: 2px dashed rgba(255, 255, 255, 0.45); }
+.banner :focus-visible { outline-color: var(--focus-on-dark); }
+/* The check-in code: on a darker chip, so its label keeps 7:1 or more. */
 .banner .code {
-  padding: 12px 16px;
-  border-radius: var(--r-inner);
-  background: rgba(255, 255, 255, 0.16);
+  padding: 12px 18px;
+  border-radius: var(--r-m);
+  background: rgba(7, 11, 23, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 .banner .code .l { font-size: 14px; }
-.banner .code .v { font: 600 24px/1.2 var(--mono); letter-spacing: 0.04em; }
+.banner .code .v { font: 600 26px/1.2 var(--mono); letter-spacing: 0.06em; }
 
 /* Social energy: five dots, filled up to the answer. */
 .meter { display: inline-flex; gap: 4px; margin-left: 8px; vertical-align: 2px; }
-.meter i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ink-2); }
-.meter i.on { background: var(--ink); border-color: var(--ink); }
+.meter i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink-2); }
+.meter i.on { background: var(--orange); border-color: var(--orange-text); }
 
 /* Availability as a table on the profile page. */
 table.avail th, table.avail td { text-align: center; }
 table.avail tbody th { text-align: left; }
-table.avail td.free { background: var(--green-soft); color: var(--green-ink); font-weight: 600; }
+table.avail td.free { background: var(--green-soft); color: var(--green-text); font-weight: 800; }
 table.avail td.free .icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
 table.avail td { color: var(--muted); }
 
 /* A fit score, 0 to 100, as a thin bar under its number. */
-.fit { height: 4px; width: 120px; max-width: 100%; margin-top: 8px; border-radius: 999px; background: var(--raised); }
-.fit i { display: block; height: 4px; border-radius: 999px; background: var(--tone); }
+.fit { height: 6px; width: 120px; max-width: 100%; margin-top: 8px; border-radius: 999px; background: #e3e8f1; }
+.fit i { display: block; height: 6px; border-radius: 999px; background: var(--g-cta); }
 
-/* --- Scene ----------------------------------------------------------------
-   The photograph: the Illini Union across the Main Quad in autumn, by
-   Daniel Schwen, CC BY-SA 4.0 (static/img/CREDITS.txt). Its orange trees
-   and blue sky are the palette.
-
-   Text never sits on the bare photo. Behind text there is always Illini
-   blue at 92% or more, so even over a pure white pixel of the photo (which
-   that layer turns into #263a59) white text keeps 11.4:1 and --on-scene
-   8.3:1. The photo shows where there is no text. */
-:root { --on-scene: #d6dde9; --scene: 19, 41, 75; }
-.scene {
-  position: relative;
-  color: #ffffff;
-  background-color: var(--ink);
-  background-image:
-    linear-gradient(90deg,
-      rgba(var(--scene), 0.95) 0,
-      rgba(var(--scene), 0.92) calc(50% - 24px),
-      rgba(var(--scene), 0.35) calc(50% + 320px),
-      rgba(var(--scene), 0.2) 100%),
-    url("../img/illini-union-quad-1600.webp");
-  background-size: cover;
-  background-position: center 35%;
-}
-.scene .credit { margin: 32px 0 0; font-size: 12px; color: var(--on-scene); }
-.scene .credit a { color: var(--on-scene); }
-.scene .credit a:hover { color: #ffffff; }
-.scene a:focus-visible,
-.scene-page footer.site a:focus-visible { outline-color: #ffffff; }
-
-/* --- Hero (home page) ---------------------------------------------------
-   Text on the left over the calm side of the scene; on the right, one
-   example of the match a student gets each week, standing on the bottom
-   edge and running past it. */
-.hero .wrap {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 48px;
-  align-items: end;
-}
-.hero-text { padding: 88px 0 72px; }
-.hero h1 {
-  font: 600 56px/1.04 var(--display);
-  letter-spacing: -0.03em;
-  margin: 0 0 16px;
-  max-width: 12ch;
-}
-.hero p.lead { color: #ffffff; font-size: 18px; line-height: 1.55; margin: 0 0 24px; max-width: 34rem; }
-.hero .actions .btn { min-height: 48px; padding: 8px 24px; font-size: 16px; }
-.hero .btn-secondary { border-color: #ffffff; }
-/* Signed in: the same scene, shorter, with no example beside it. */
-.hero-quiet .wrap { grid-template-columns: minmax(0, 1fr); }
-/* Half the width, so every line stays on the solid side of the scene. */
-.hero-quiet .hero-text { padding: 56px 0 40px; max-width: calc(50% - 24px); }
-.hero-quiet h1 { font-size: 40px; letter-spacing: -0.02em; max-width: none; }
-.hero-quiet .credit { margin-top: 24px; }
-.home-body { padding-top: 48px; }
-.home-body > h2.section:first-child { margin-top: 0; }
-.hero:not(.hero-quiet) + .home-body { padding-top: 112px; }
-
-/* The example match: two cards, the one behind peeking out, like a deck. */
-.preview { margin: 0 0 -64px; padding: 0 0 0 24px; isolation: isolate; color: var(--ink); }
-.preview .plan {
-  position: relative;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 28px;
-  padding: 8px;
-  box-shadow: var(--shadow-float);
-}
-.preview .plan::before {
+/* --- Landing (home, signed out) -----------------------------------------
+   A headline across the page; under it, on the left, what QuadConnect is
+   and the way in, and on the right an example pass. Then the four stops of
+   a weekend, the two ways to meet, the plain-English search, why it is
+   safe, and a last call. */
+.hero { position: relative; isolation: isolate; overflow: clip; padding: 40px 0 8px; }
+/* A faint grid of dots, like a campus map, fading out to the edges. */
+.hero::before {
   content: "";
   position: absolute;
+  inset: 0;
   z-index: -1;
-  inset: 24px 16px -16px -24px;
-  border-radius: 28px;
-  background: var(--purple);
-  transform: rotate(-4deg);
+  pointer-events: none;
+  background-image: radial-gradient(rgba(19, 41, 75, 0.16) 1.2px, transparent 1.5px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(55% 75% at 78% 60%, #000 0%, transparent 80%);
+  mask-image: radial-gradient(55% 75% at 78% 60%, #000 0%, transparent 80%);
 }
-.preview .plan-top {
-  border-radius: 20px;
-  padding: 20px;
-  background: var(--blue);
-  color: #ffffff;
-}
-.preview .plan-top .badge { background: #ffffff; color: var(--ink); }
-.preview .when { font: 600 32px/1.15 var(--display); letter-spacing: -0.01em; margin: 16px 0 4px; }
-.preview .where { margin: 0; }
-.preview .plan-body { padding: 16px 12px 12px; }
-.preview .pair { display: flex; align-items: center; gap: 12px; }
-.preview .faces { display: flex; }
-.preview .faces .face + .face { margin-left: -8px; box-shadow: 0 0 0 3px var(--card); }
-.preview .faces .face:last-child { background: var(--orange); color: var(--ink); }
-.preview .plan-body .weekend { margin-left: auto; }
-.preview figcaption { position: absolute; margin: 32px 0 0; font-size: 14px; color: var(--muted); }
-
-/* How it works: three numbered steps. */
-ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
-ol.steps > li { counter-increment: step; }
-ol.steps > li::before {
-  content: counter(step);
+.hero-grid {
   display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin-bottom: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 470px);
+  grid-template-areas: "eyebrow eyebrow" "title title" "copy pass";
+  column-gap: 56px;
+  align-items: start;
+}
+.eyebrow {
+  grid-area: eyebrow;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 7px 16px 7px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.spark { width: 9px; height: 9px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 4px rgba(255, 106, 20, 0.2); }
+.hero-title {
+  grid-area: title;
+  margin: 22px 0 0;
+  font: 800 clamp(38px, 7.4vw, 92px)/1.02 var(--f-display);
+  letter-spacing: -0.055em;
+}
+.hero-title > span { display: block; }
+.hero-copy { grid-area: copy; padding-top: 34px; }
+.lead { font-size: 18px; line-height: 1.6; color: var(--ink-2); max-width: 34rem; margin: 0 0 28px; }
+.hero .sso .btn { min-height: 56px; padding: 12px 28px; font-size: 16px; }
+.facts { list-style: none; margin: 30px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.facts li { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+/* Each fact behind its icon, in an orange disc. */
+.facts li > .icon {
+  position: relative;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: var(--orange-soft);
-  color: var(--orange-ink);
-  font: 600 16px/1 var(--display);
+  color: var(--orange-text);
+  -webkit-mask: none;
+  mask: none;
 }
-ol.steps p { margin: 4px 0 0; color: var(--ink-2); }
-ol.steps.grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.facts li > .icon::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  background-color: currentColor;
+  -webkit-mask: var(--i) center / contain no-repeat;
+  mask: var(--i) center / contain no-repeat;
+}
 
-.gap-top { margin-top: 16px; }
-.stack > * + * { margin-top: 16px; }
+/* The pass: a match, as a ticket. Its stub is cut off by a perforation
+   with a notch at each end (the mask), and a second pass, Squad Connect,
+   fans out behind it. The shadow is on the wrapper, so it follows the
+   notches. Decoration around it (the stamp of the place, two notes) is
+   aria-hidden where it repeats what the pass says. */
+.pass-stage { grid-area: pass; position: relative; margin: 0; padding: 46px 30px 0; }
+.pass-stage figcaption { margin-top: 34px; text-align: center; font-size: 13px; color: var(--muted); }
+.pass-wrap {
+  position: relative;
+  z-index: 1;
+  rotate: -2deg;
+  filter: drop-shadow(0 26px 28px rgba(19, 41, 75, 0.22)) drop-shadow(0 2px 3px rgba(19, 41, 75, 0.1));
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 400ms var(--ease);
+}
+.pass {
+  --stub: 98px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--surface);
+  color: var(--ink);
+  -webkit-mask:
+    radial-gradient(circle 12px at 0 calc(100% - var(--stub)), #0000 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 12px at 100% calc(100% - var(--stub)), #0000 97%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle 12px at 0 calc(100% - var(--stub)), #0000 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 12px at 100% calc(100% - var(--stub)), #0000 97%, #000) right / 51% 100% no-repeat;
+}
+.pass-back { position: absolute; inset: 0; z-index: -1; rotate: 5deg; translate: 14px -30px; }
+.pass-back .pass-top { flex: 0 0 44%; }
+.pass-top { position: relative; isolation: isolate; padding: 20px 22px 22px; background: var(--tone-grad); color: #ffffff; }
+.pass-when { margin: 18px 0 4px; font: 800 13px/1.2 var(--f-ui); letter-spacing: 0.14em; text-transform: uppercase; }
+.pass-when span { display: block; margin-top: 6px; font: 800 46px/1 var(--f-display); letter-spacing: -0.06em; text-transform: none; }
+.pass-where { margin: 0; font-size: 16px; font-weight: 600; }
+.pass-body { padding: 18px 22px 22px; }
+.pass-body .pair { display: flex; align-items: center; gap: 12px; }
+.pass-body .chips { margin-top: 14px; }
+.pass-stub {
+  height: var(--stub);
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 24px;
+  border-top: 2px dashed var(--line-strong);
+  background: var(--surface-2);
+}
+.stub-label { display: flex; align-items: center; gap: 8px; margin: 0; font: 800 16px/1.2 var(--f-display); letter-spacing: -0.04em; }
+.stub-label img { width: 22px; height: 22px; border-radius: 25%; }
+.stub-note { margin: 4px 0 0; max-width: 24ch; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.barcode {
+  flex: none;
+  width: 92px;
+  height: 46px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 4px, var(--ink) 4px 7px,
+                                        transparent 7px 9px, var(--ink) 9px 10px, transparent 10px 13px);
+}
+/* The place, as a stamp in the corner. */
+.stamp {
+  position: absolute;
+  z-index: 2;
+  top: -30px;
+  right: -20px;
+  width: 132px;
+  height: 104px;
+  object-fit: cover;
+  border: 6px solid #ffffff;
+  border-radius: 8px;
+  rotate: 8deg;
+  outline: 1px solid var(--line);
+}
+.note-bubble {
+  position: absolute;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 7px 16px 7px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.note-bubble img { width: 26px; height: 26px; border-radius: 25%; }
+.note-bubble .face { width: 26px; height: 26px; font-size: 10px; }
+.note-bubble .icon { color: var(--green-text); }
+.b-match { top: -40px; left: -26px; rotate: -3deg; }
+.b-yes { bottom: -24px; right: -26px; rotate: 2deg; }
+
+/* --- The sections under the hero ----------------------------------------- */
+.landing-section { padding: 104px 0 0; }
+.section-head { max-width: 780px; margin-bottom: 36px; }
+.display {
+  margin: 0;
+  font: 800 clamp(28px, 3.8vw, 50px)/1.1 var(--f-display);
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+
+/* How it works: four stops on a dashed route. */
+ol.route {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: stop;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+}
+ol.route::before {
+  content: "";
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  top: 27px;
+  border-top: 3px dashed rgba(255, 106, 20, 0.6);
+}
+ol.route > li { position: relative; counter-increment: stop; }
+ol.route > li::before {
+  content: counter(stop);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #ffffff;
+  font: 800 21px/1 var(--f-display);
+  box-shadow: 0 0 0 6px var(--bg), var(--shadow);
+}
+ol.route > li:last-child::before { background: var(--g-cta); color: var(--ink); }
+ol.route h3 { margin: 0 0 6px; font: 700 18px/1.25 var(--f-display); letter-spacing: -0.035em; }
+ol.route p { margin: 0; color: var(--ink-2); }
+
+/* Two ways to meet: a photograph beside the kind's colour. */
+.ways { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.way {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+  min-height: 380px;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--tone-grad);
+  color: #ffffff;
+  box-shadow: var(--shadow-float);
+}
+.way > img { width: 100%; height: 100%; object-fit: cover; }
+.way-body { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 26px; }
+.way-body .badge { background: rgba(255, 255, 255, 0.95); border-color: transparent; color: var(--ink); white-space: normal; }
+.way h3 { margin: 10px 0 0; font: 800 25px/1.12 var(--f-display); letter-spacing: -0.05em; }
+.way p { margin: 0; }
+.way .chips { margin-top: auto; padding-top: 10px; }
+.way .chip { background: #ffffff; border-color: transparent; color: var(--ink); }
+
+/* Ask in plain English: a request, and the filters read from it. */
+.ask-band { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+.ask-copy .lead { margin: 18px 0 0; }
+.ask-demo {
+  margin: 0;
+  padding: 26px;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-float);
+}
+.ask-q {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  margin: 0;
+  padding: 12px 20px;
+  border: 2px solid var(--blue-deep);
+  border-radius: 18px;
+  box-shadow: 0 0 0 5px var(--blue-soft);
+  font-size: 18px;
+  font-weight: 600;
+}
+.ask-q .icon { width: 20px; height: 20px; color: var(--blue-text); }
+.ask-turn { display: grid; place-items: center; width: 36px; height: 36px; margin: 16px auto; border-radius: 50%; background: var(--blue-soft); color: var(--blue-text); }
+.ask-demo .chips { justify-content: center; margin: 0; }
+.ask-demo figcaption { margin-top: 18px; text-align: center; font-size: 13px; color: var(--muted); }
+
+/* Why it is safe: facts between photographs of campus. A place's name sits
+   on a dark chip at 82%, so it keeps 9:1 over any part of the photograph. */
+.bento {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(210px, auto);
+  gap: 16px;
+}
+.bento-photo { position: relative; overflow: hidden; border-radius: var(--r-l); box-shadow: var(--shadow); }
+.bento-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bento .b-wide { grid-column: span 2; grid-row: span 2; }
+.bento .b-tall { grid-row: span 2; }
+.bento .b-half { grid-column: span 2; }
+.place {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(10, 20, 40, 0.82);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.bento-card { display: flex; flex-direction: column; gap: 8px; }
+.bento-card .tile { margin-bottom: 8px; }
+.bento-card h3 { margin: 0; font: 700 18px/1.25 var(--f-display); letter-spacing: -0.035em; }
+.bento-card p { margin: 0; font-size: 15px; color: var(--ink-2); }
+
+/* The last call, on Illini blue lit orange and blue. */
+.finale {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 68px 32px;
+  border-radius: var(--r-xl);
+  text-align: center;
+  background:
+    radial-gradient(60% 90% at 0% 0%, rgba(255, 106, 20, 0.45), transparent 62%),
+    radial-gradient(55% 80% at 100% 100%, rgba(77, 134, 255, 0.45), transparent 62%),
+    var(--deep);
+  box-shadow: var(--shadow-float);
+}
+.finale::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.2px, transparent 1.5px);
+  background-size: 24px 24px;
+}
+.finale .mark {
+  display: block;
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 26px;
+  border-radius: 25%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3), 0 20px 40px -16px rgba(0, 0, 0, 0.6);
+}
+.finale .display { max-width: 17ch; margin: 0 auto; color: #ffffff; }
+.finale .lead { margin: 16px auto 28px; color: #dfe6f3; }
+.finale .actions { justify-content: center; }
+
+/* --- Home, signed in ------------------------------------------------------
+   The same welcome, shorter, on Illini blue that clears to the Illini Union
+   in autumn on the right. Behind the words the blue is 85% or more, so
+   white keeps 9:1 even over a white pixel. */
+.hero-quiet {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: min(calc(100% - 48px), calc(var(--container) - 48px));
+  margin: 24px auto 0;
+  border-radius: var(--r-xl);
+  background:
+    linear-gradient(90deg, var(--deep) 0%, var(--deep) 44%, rgba(19, 41, 75, 0.6) 68%, rgba(19, 41, 75, 0.12) 100%),
+    url("../img/campus/union-autumn.webp") right 40% / cover no-repeat,
+    var(--deep);
+  box-shadow: var(--shadow-float);
+}
+.hero-quiet-text { max-width: 600px; padding: 52px 44px 48px; }
+.hero-quiet h1 { margin: 0 0 14px; font: 800 clamp(28px, 3.6vw, 46px)/1.1 var(--f-display); letter-spacing: -0.05em; color: #ffffff; }
+.hero-quiet .lead { margin-bottom: 26px; color: #dfe6f3; }
+.home-body { padding-top: 40px; }
+.home-body > h2.section:first-child { margin-top: 0; }
 
 /* Rating-distribution bars on the feedback summary. Width is data-driven
    and set inline by the template; everything else lives here. */
-.bars { list-style: none; margin: 0; padding: 8px 20px; }
+.bars { list-style: none; margin: 0; padding: 8px 22px; }
 .bars li {
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr) 176px;
@@ -894,8 +1302,8 @@ ol.steps.grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%),
 .bars li + li { border-top: 1px solid var(--line); }
 .bars .title { font-size: 15px; }
 .bars .meta { margin: 0; justify-content: flex-end; font-variant-numeric: tabular-nums; }
-.bar-track { background: var(--raised); height: 12px; border-radius: 999px; }
-.bar-fill { background: var(--orange); height: 12px; border-radius: 999px; }
+.bar-track { background: #e3e8f1; height: 12px; border-radius: 999px; }
+.bar-fill { background: var(--g-cta); height: 12px; border-radius: 999px; }
 
 /* --- Forms -------------------------------------------------------------- */
 .filter {
@@ -903,9 +1311,9 @@ ol.steps.grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%),
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
-.filter label, .filter > span { font-size: 15px; font-weight: 600; margin-right: 4px; }
+.filter label, .filter > span { font-size: 15px; font-weight: 700; margin-right: 4px; }
 .filter input,
 .filter select,
 .form input[type="text"],
@@ -913,15 +1321,36 @@ ol.steps.grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%),
 .form input[type="number"],
 .form input[type="email"],
 .form input[type="password"],
+.form input[type="url"],
+.form input[type="file"],
 .form select,
 .form textarea {
-  min-height: 44px;
-  padding: 8px 12px;
+  min-height: 46px;
+  padding: 10px 14px;
   border: 1px solid var(--field-border);
-  border-radius: var(--r-control);
-  font: 16px var(--font);
-  background: var(--card);
+  border-radius: 14px;
+  font: 16px var(--f-ui);
+  background: var(--surface);
   color: var(--ink);
+  transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+}
+.form input[type="file"] { padding: 9px 12px; }
+.filter input:hover, .filter select:hover,
+.form input:hover, .form select:hover, .form textarea:hover { border-color: var(--ink-2); }
+.filter input:focus, .filter select:focus,
+.form input:focus, .form select:focus, .form textarea:focus {
+  border-color: var(--blue-deep);
+  box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.16);
+}
+/* Name and NetID from the Illinois login: read-only, so dashed and tinted,
+   but at full contrast. iOS Safari would otherwise fade the text. */
+.form input:disabled {
+  background: var(--surface-2);
+  border-style: dashed;
+  cursor: not-allowed;
+  opacity: 1;
+  color: var(--ink);
+  -webkit-text-fill-color: var(--ink);
 }
 .filter a.clear { font-size: 14px; color: var(--ink-2); margin-left: 4px; }
 .filter input[type="number"] { width: 96px; }
@@ -930,58 +1359,58 @@ ol.steps.grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%),
 .filter a:not(.clear) {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 38px;
   padding: 4px 16px;
   border-radius: 999px;
-  border: 1px solid var(--field-border);
-  background: var(--card);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
   color: var(--ink);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
-  transition: background-color 150ms var(--ease);
+  transition: background-color 180ms var(--ease);
 }
-.filter a:not(.clear):hover { background: var(--raised); }
-.filter a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: #ffffff; font-weight: 600; }
-.filter a[aria-current="page"]:hover { background: var(--ink); }
-.pager { margin-top: 24px; }
+.filter a:not(.clear):hover { background: var(--surface-2); }
+.filter a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: #ffffff; font-weight: 800; }
+.filter a[aria-current="page"]:hover { background: #1f3b69; }
+.pager { margin-top: 26px; }
 .pager span { font-size: 15px; font-weight: 400; color: var(--ink-2); margin: 0 4px; }
 
 /* A form keeps a readable measure even in a page-wide card. */
-.form { display: flex; flex-direction: column; gap: 16px; max-width: 560px; }
+.form { display: flex; flex-direction: column; gap: 18px; max-width: 560px; }
 .form.ask { max-width: none; }
-.form .field { display: flex; flex-direction: column; gap: 4px; }
+.form .field { display: flex; flex-direction: column; gap: 6px; }
 .form .field-inline { flex-direction: row; align-items: center; gap: 8px; }
 /* Checkbox: Django renders label, help, errors, then the box. The box is
    moved in front of its label, where a checkbox is expected, and the help
    and errors take the line below. The order in the page is unchanged. */
-.form .field-check { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.form .field-check { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .form .field-check input[type="checkbox"] {
   order: -1;
   flex: none;
   width: 20px; height: 20px;
   margin: 0;
-  accent-color: var(--ink);
+  accent-color: var(--orange-text);
 }
 .form .field-check .helptext,
 .form .field-check .errorlist { flex-basis: 100%; }
-.form label { font-weight: 600; font-size: 15px; }
+.form label { font-weight: 700; font-size: 15px; }
 /* .helptext is the class Django's own field template gives help text. */
 .form .help, .form .helptext { font-size: 14px; color: var(--muted); margin: 0; }
 .form .helptext ul { margin: 4px 0; padding-left: 20px; }
-.form .field-error { font-size: 14px; color: var(--danger); font-weight: 600; margin: 0; }
+.form .field-error { font-size: 14px; color: var(--red-text); font-weight: 700; margin: 0; }
 /* Element-qualified so it outranks ".form input[type=text]" above. */
 .form input[aria-invalid="true"],
 .form select[aria-invalid="true"],
-.form textarea[aria-invalid="true"] { border-color: var(--danger); border-width: 2px; }
-.form .errorlist { list-style: none; margin: 0; padding: 0; color: var(--danger);
-                   font-size: 14px; font-weight: 600; }
+.form textarea[aria-invalid="true"] { border-color: var(--red-text); border-width: 2px; }
+.form .errorlist { list-style: none; margin: 0; padding: 0; color: var(--red-text);
+                   font-size: 14px; font-weight: 700; }
 .form-note { font-size: 14px; color: var(--muted); margin: 4px 0 16px; }
 .lookup-result { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 
 /* A question with set answers is a <fieldset>; its <legend> reads as a label. */
 .form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-.form legend { padding: 0; margin: 0 0 8px; font-weight: 600; font-size: 15px; }
+.form legend { padding: 0; margin: 0 0 10px; font-weight: 700; font-size: 15px; }
 /* Its answers as pills (ProfileForm). A chosen pill keeps its tick or dot
    and is filled and bold too, so a choice never shows by colour alone. */
 .form div.picks { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -989,23 +1418,23 @@ ol.steps.grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%),
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 6px 14px 6px 10px;
-  border: 1px solid var(--field-border);
+  min-height: 42px;
+  padding: 6px 16px 6px 12px;
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
-  background: var(--card);
-  font-weight: 500;
+  background: var(--surface);
+  font-weight: 600;
   cursor: pointer;
-  transition: background-color 150ms var(--ease);
+  transition: background-color 180ms var(--ease), border-color 180ms var(--ease);
 }
-.form div.picks label:hover { background: var(--raised); }
+.form div.picks label:hover { background: var(--surface-2); }
 .form div.picks label:has(:checked) {
   background: var(--orange-soft);
-  border-color: var(--orange-ink);
-  color: var(--orange-ink);
-  font-weight: 600;
+  border-color: var(--orange-text);
+  color: var(--ink);
+  font-weight: 800;
 }
-.form div.picks input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--orange-ink); }
+.form div.picks input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--orange-text); }
 
 /* Your profile, as a form: one card per step. */
 .form.profile-form { max-width: none; gap: 20px; }
@@ -1018,179 +1447,149 @@ ol.steps.grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%),
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px 24px;
-  background: var(--orange-soft);
+  background: linear-gradient(100deg, var(--orange-soft), var(--blue-soft));
   color: var(--ink);
-  border-color: #ffd2b8;
+  border-color: rgba(178, 63, 6, 0.3);
 }
 /* The Meet page: what the sign-up uses but does not ask, under a label. */
-.form .label { margin: 0; font-weight: 600; font-size: 15px; }
+.form .label { margin: 0; font-weight: 700; font-size: 15px; }
 /* The home page's line about the coming weekend (meetups.notice). */
-.notice { margin-top: 32px; border-left: 4px solid var(--orange); }
+.notice { box-shadow: inset 5px 0 0 var(--orange), var(--shadow); }
 .notice p { margin: 4px 0 0; }
-.notice .actions { margin-top: 12px; }
+.notice .actions { margin-top: 14px; }
 /* On your own profile page: the link to edit it. */
 .own { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 0 0 16px; color: var(--ink-2); }
 
 /* "Ask in plain English": one wide box, as in a chat. */
-.ask .field input { min-height: 52px; font-size: 17px; border-radius: 16px; padding: 8px 16px; }
+.ask .field input { min-height: 56px; font-size: 18px; border-radius: 18px; padding: 10px 18px; }
 .samples { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 16px 0 0; font-size: 14px; color: var(--muted); }
 /* Beside Search while the model reads (site.js): a turning ring, the words, the seconds. */
-.model-status { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.model-status { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; font-weight: 700; color: var(--ink-2); }
 .model-status:empty { display: none; }
-form[aria-busy="true"] button:disabled { opacity: 0.55; cursor: progress; }
+form[aria-busy="true"] button:disabled { opacity: 0.6; cursor: progress; }
 .model-status .seconds { font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
 .spinner {
   flex: none;
   width: 20px; height: 20px;
   border-radius: 50%;
   border: 3px solid var(--orange-soft);
-  border-top-color: var(--orange);
+  border-top-color: var(--orange-text);
   animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .spinner { animation: none; border-color: var(--orange); border-right-color: var(--orange-soft); }
+  .spinner { animation: none; border-color: var(--orange-text); border-right-color: var(--orange-soft); }
 }
 
-/* --- Sign-in pages (P1-A5) ------------------------------------------------ */
-/* "Continue with Google", after Google's own button: white, grey border,
-   the four-colour G. #1f1f1f on white is 16.5:1; the border 4.5:1. */
-.btn-google {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 16px;
-  background: #ffffff;
-  color: #1f1f1f;
-  border: 1px solid #747775;
-  border-radius: 999px;
-  font: 600 15px var(--font);
-  cursor: pointer;
-  transition: background-color 150ms var(--ease);
-}
-.btn-google:hover { background: var(--raised); }
-.btn-google svg { width: 18px; height: 18px; flex: none; }
-.or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; margin: 16px 0; }
-.or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
-.auth .form button { width: 100%; }
-.auth { padding: 32px; }
-.auth h1.page { font-size: 28px; }
-.auth p.sub { margin-bottom: 20px; }
-/* Behind the card, the scene, dimmed evenly. All text is on the card,
-   except the footer, which gets its own solid band. */
-.scene-page {
-  background-color: var(--ink);
-  background-image:
-    linear-gradient(rgba(var(--scene), 0.6), rgba(var(--scene), 0.6)),
-    url("../img/illini-union-quad-1600.webp");
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-}
-.scene-page::before { display: none; }   /* the photograph is the backdrop here */
+/* --- Login page ------------------------------------------------------------
+   One card: the Main Quad across its top, the logo on the edge. */
 .scene-page main { padding-top: 56px; }
-.scene-page .messages .message { box-shadow: var(--shadow-float); }
-.scene-page footer.site { background: var(--ink); border-top: 0; color: var(--on-scene); }
-.scene-page footer.site a { color: #ffffff; }
+.auth { padding: 0; overflow: hidden; box-shadow: var(--shadow-float); }
+.auth-photo { display: block; width: 100%; height: 150px; object-fit: cover; }
+.auth-body { padding: 0 30px 30px; }
+.auth .mark {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 18px;
+  border-radius: 25%;
+  box-shadow: 0 0 0 4px var(--surface), var(--shadow);
+}
+.auth .greet { margin: 0 0 6px; font: 800 13px/1.2 var(--f-ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--orange-text); }
+.auth p.sub { margin-bottom: 24px; font-size: 16px; }
+.auth .sso .btn { width: 100%; min-height: 54px; }
+.auth .staff-login { margin: 22px 0 0; color: var(--muted); font-size: 14px; }
 
 /* --- Flash messages ------------------------------------------------------ */
-.messages { margin: 0 0 20px; display: flex; flex-direction: column; gap: 8px; }
+.messages { margin: 0 0 22px; display: flex; flex-direction: column; gap: 10px; }
 .message {
-  padding: 12px 16px;
-  border-radius: var(--r-control);
-  font-weight: 500;
+  padding: 13px 18px;
+  border-radius: 16px;
+  font-weight: 600;
   border: 1px solid transparent;
   margin: 12px 0;
 }
 .messages .message { margin: 0; }
-.message-success { background: var(--green-soft); color: var(--green-ink); border-color: #b5dfc6; }
-.message-error { background: var(--danger-soft); color: var(--danger); border-color: #f5c2bd; }
-.message-info { background: var(--warn-soft); color: var(--warn); border-color: #f1d9a6; }
+.message-success { background: var(--green-soft); color: var(--green-text); border-color: rgba(17, 116, 58, 0.25); }
+.message-error { background: var(--red-soft); color: var(--red-text); border-color: rgba(180, 35, 24, 0.25); }
+.message-info { background: var(--amber-soft); color: var(--amber-text); border-color: rgba(138, 83, 0, 0.25); }
 
 /* --- Tables -------------------------------------------------------------- */
 /* A table wider than the screen scrolls inside its wrapper. Each wrapper
    is a named region with tabindex="0", so the keyboard can scroll it
    too (WCAG 2.1.1). */
 .scroll { overflow-x: auto; }
-.card.scroll { padding: 8px 20px; }
-table { border-collapse: collapse; width: 100%; background: var(--card); }
-caption { text-align: left; font-weight: 600; padding: 12px 0 8px; }
+.card.scroll { padding: 8px 22px; }
+table { border-collapse: collapse; width: 100%; }
+caption { text-align: left; font-weight: 700; padding: 12px 0 8px; color: var(--ink); }
 th, td {
   text-align: left;
-  padding: 12px 12px 12px 0;
+  padding: 13px 12px 13px 0;
   border-bottom: 1px solid var(--line);
   font-size: 15px;
 }
 th:last-child, td:last-child { padding-right: 0; }
 tbody tr:last-child > * { border-bottom: 0; }
-th { font-size: 14px; color: var(--muted); font-weight: 600; }
-tbody th, tfoot th { color: var(--ink); font-size: 15px; }
+th { font-size: 12px; color: var(--muted); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+tbody th, tfoot th { color: var(--ink); font-size: 15px; letter-spacing: 0; text-transform: none; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-tfoot th, tfoot td { border-top: 2px solid var(--line); border-bottom: 0; font-weight: 600; }
+tfoot th, tfoot td { border-top: 1px solid var(--line-strong); border-bottom: 0; font-weight: 800; }
 
 /* Reports: the one-line totals above the tables. */
 p.totals { margin: 0 0 20px; }
 
 /* --- Charts -------------------------------------------------------------- */
-figure.chart { margin: 12px 0 0; }
-figure.chart img {
-  display: block;
-  width: 100%;
-  border: 1px solid var(--line);
-  border-radius: var(--r-inner);
-  background: var(--card);
-}
+figure.chart { margin: 14px 0 0; }
+figure.chart img { display: block; width: 100%; border-radius: 14px; background: #ffffff; }
 /* Vega-Lite charts (Insights, Figures 3-4). vega-embed's wrapper must span
    the figure for the spec's width: "container" to fill it; the minimum
    height keeps the page from jumping while the chart draws. */
 .vega-chart { min-height: 320px; }
 .vega-chart .vega-embed { display: block; width: 100%; }
-
-figure.chart figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
+figure.chart figcaption { font-size: 14px; color: var(--muted); margin-top: 10px; }
 
 details.data { margin-top: 12px; }
-details.data summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+details.data summary { cursor: pointer; font-weight: 700; font-size: 15px; }
 
 /* --- Icebreakers ---------------------------------------------------------- */
-.question { margin: 0; font-weight: 600; font-size: 17px; }
+.question { margin: 0; font-weight: 700; font-size: 17px; }
 ul.choices { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px;
              grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
-ul.choices li { padding: 8px 12px; border-radius: var(--r-inner); background: var(--raised); }
+ul.choices li { padding: 10px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
 
 /* --- API docs ------------------------------------------------------------ */
 .endpoint { font-family: var(--mono); font-size: 15px; }
-.endpoint .badge { font-family: var(--font); margin-left: 8px; vertical-align: 2px; }
+.endpoint .badge { font-family: var(--f-ui); margin-left: 8px; vertical-align: 2px; }
 pre.code {
   margin: 0;
   padding: 16px 20px;
   max-height: 420px;
   overflow: auto;
-  background: var(--ink);
-  color: #d6dde9;              /* 10.6:1 on --ink */
-  border-radius: var(--r-inner);
-  font: 13px/1.55 var(--mono);
+  background: #0d1b36;
+  color: #dbe4f5;              /* 13:1 on it */
+  border-radius: 14px;
+  font: 13px/1.6 var(--mono);
 }
-pre.code code { background: none; padding: 0; font-size: inherit; color: inherit; }
+pre.code code { background: none; border: 0; padding: 0; font-size: inherit; color: inherit; }
+pre.code:focus-visible { outline-color: var(--focus); }
 /* Short examples inside a card wrap instead of scrolling sideways. */
 .card pre.code { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .method {
   display: inline-block;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 800;
   padding: 2px 8px;
   border-radius: 6px;
   background: var(--green-soft);
-  color: var(--green-ink);
+  color: var(--green-text);
   margin-right: 8px;
 }
 
 /* --- Footer -------------------------------------------------------------- */
 footer.site {
   border-top: 1px solid var(--line);
-  padding: 24px;
+  padding: 28px 24px 36px;
   text-align: center;
   color: var(--muted);
   font-size: 14px;
@@ -1198,37 +1597,39 @@ footer.site {
 footer.site a { color: var(--ink-2); }
 
 /* --- The app shell -------------------------------------------------------
-   Signed in, on a wide screen: the header becomes a column on the left, as
-   in the web version of a meetup app. The brand on top, the sections, the
-   pages about QuadConnect itself under "More" (which opens in place), and
-   the account at the bottom. Signed out, the header stays a bar. */
+   Signed in, on a wide screen: the header becomes a white column on the
+   left, as in the web version of a meetup app. The brand on top, the
+   sections, the pages about QuadConnect itself under "More" (which opens in
+   place), and the account at the bottom. Signed out, it stays a bar. */
 @media (min-width: 960px) {
-  body.has-tabs { padding-left: var(--side); }
+  body.has-tabs { padding-left: calc(var(--side) + 24px); }
   body.has-tabs header.site {
     position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
+    top: 12px;
+    bottom: 12px;
+    left: 12px;
     width: var(--side);
-    overflow-y: auto;
-    border-bottom: 0;
-    border-right: 1px solid var(--line);
+    padding: 0;
   }
   body.has-tabs .bar {
+    height: 100%;
     flex-direction: column;
     flex-wrap: nowrap;
     align-items: stretch;
     gap: 0;
     max-width: none;
-    min-height: 100%;
-    padding: 24px 12px 16px;
+    margin: 0;
+    padding: 22px 12px 14px;
+    border-radius: 26px;
+    overflow-y: auto;
   }
-  body.has-tabs .brand { padding: 0 12px 28px; }
+  body.has-tabs .brand { padding: 0 8px 26px; }
   body.has-tabs nav.site { flex-direction: column; align-items: stretch; gap: 2px; }
   body.has-tabs nav.site a,
-  body.has-tabs nav.site summary { height: 44px; gap: 12px; font-size: 16px; border-radius: 12px; }
+  body.has-tabs nav.site summary { min-height: 46px; gap: 12px; padding: 0 14px; font-size: 16px; border-radius: 14px; }
   body.has-tabs nav.site a::before,
   body.has-tabs nav.site summary::before { width: 20px; height: 20px; }
+  body.has-tabs nav.site .active { box-shadow: inset 4px 0 0 var(--orange); }
   body.has-tabs nav.site .menu {
     position: static;
     min-width: 0;
@@ -1238,105 +1639,142 @@ footer.site a { color: var(--ink-2); }
     box-shadow: none;
     background: none;
   }
-  body.has-tabs nav.site .menu a { height: 40px; font-size: 15px; border-radius: 12px; }
+  body.has-tabs nav.site .menu a { min-height: 40px; font-size: 15px; }
   body.has-tabs .account {
     flex-wrap: wrap;
     margin: auto 0 0;
-    padding: 16px 12px 0;
+    padding: 16px 6px 0;
     border-top: 1px solid var(--line);
   }
   body.has-tabs .account a.me { flex: 1; }
   body.has-tabs .account .who { flex: 1; min-width: 0; }
   body.has-tabs .account form { flex-basis: 100%; }
   body.has-tabs .account button { width: 100%; justify-content: center; }
+  body.has-tabs main:not(.wide) { padding-top: 48px; }
 }
 
 /* --- Responsive ----------------------------------------------------------
-   Under 960px the navigation leaves the header and becomes a tab bar along
-   the bottom, as in a phone app. Home is the logo; the tab bar holds the
-   four sections and More. The header keeps the logo, your face (the link
-   to your profile) and Log out; "Signed in as" stays in the page for a
-   screen reader. */
+   Under 960px the navigation leaves the header and becomes a floating tab
+   bar along the bottom, as in a phone app. Home is the logo; the tab bar
+   holds the sections and More. The header keeps the logo, your face (the
+   link to your profile) and Log out; "Signed in as" stays in the page for
+   a screen reader. */
 @media (max-width: 959px) {
-  .bar { padding: 0 16px; min-height: 56px; }
-  main { padding: 24px 16px 64px; }
+  header.site { padding: 8px 10px 0; }
+  .bar { padding: 6px 8px 6px 10px; min-height: 56px; gap: 8px 12px; border-radius: 20px; }
+  main { padding: 28px 16px 72px; }
   .account .who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
   /* The link to your profile is the face alone; its words stay for a screen reader. */
   .account a.me { padding: 0; min-height: 0; border-radius: 50%; }
   .profile { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .portrait { position: static; min-height: 280px; }
-  .portrait .mono { font-size: 128px; margin-top: 24px; }
+  .portrait { position: static; min-height: 300px; }
+  .portrait .mono { font-size: 130px; margin-top: 24px; }
 
   nav.site { display: none; }
-  body.has-tabs { padding-bottom: calc(var(--tabs) + env(safe-area-inset-bottom, 0px)); }
-  html:has(body.has-tabs) { scroll-padding-bottom: calc(var(--tabs) + 16px); }
+  /* A blur on the bar would make it the box the fixed tab bar is placed in
+     (CSS: a backdrop-filter contains fixed descendants), so here the bar
+     is plain, nearly opaque white. */
+  body.has-tabs .bar { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, 0.96); }
+  body.has-tabs { padding-bottom: calc(var(--tabs) + 24px + env(safe-area-inset-bottom, 0px)); }
+  html:has(body.has-tabs) { scroll-padding-bottom: calc(var(--tabs) + 36px); }
   body.has-tabs nav.site {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 20;
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 30;
+    display: flex;
     gap: 0;
-    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
-    background: var(--card);
-    border-top: 1px solid var(--line);
+    padding: 6px 4px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.9);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    border: 1px solid var(--line);
+    box-shadow: 0 20px 44px -20px rgba(19, 41, 75, 0.6);
   }
   body.has-tabs nav.site > a[data-icon="house"] { display: none; }
+  /* Each tab as wide as its word plus an even share of the rest, so a long
+     word ("Locations") never runs into the next one. */
+  body.has-tabs nav.site > a,
+  body.has-tabs nav.site > details { flex: 1 1 auto; min-width: 0; }
+  body.has-tabs nav.site summary { width: 100%; }
   body.has-tabs nav.site > a,
   body.has-tabs nav.site summary {
-    width: 100%;
     flex-direction: column;
     justify-content: center;
-    gap: 2px;
-    height: 56px;
+    gap: 3px;
+    min-height: 56px;
     padding: 0 2px;
-    font-size: 12px;
-    border-radius: 12px;
+    font-size: clamp(10px, 2.9vw, 12px);
+    letter-spacing: -0.01em;
+    border-radius: 16px;
   }
   body.has-tabs nav.site > a::before,
   body.has-tabs nav.site summary::before { width: 22px; height: 22px; }
-  body.has-tabs nav.site .active { background: none; }
-  body.has-tabs nav.site .menu { top: auto; bottom: calc(100% + 12px); right: 4px; }
-  body.has-tabs nav.site .menu a { height: 44px; font-size: 15px; }
+  body.has-tabs nav.site .menu { top: auto; bottom: calc(100% + 12px); right: 0; }
+  body.has-tabs nav.site .menu a { min-height: 44px; font-size: 15px; }
 
   .wrap { padding: 0 16px; }
-  /* Stacked: the text is over the whole scene, so the whole scene is dimmed. */
-  .scene {
-    background-image:
-      linear-gradient(rgba(var(--scene), 0.92), rgba(var(--scene), 0.92)),
-      url("../img/illini-union-quad-960.webp");
+  .hero { padding-top: 24px; }
+  .hero-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "eyebrow" "title" "copy" "pass"; }
+  .hero-copy { padding-top: 24px; }
+  .pass-stage { width: 100%; max-width: 470px; justify-self: center; margin-top: 40px; }
+  .hero-quiet {
+    width: calc(100% - 32px);
+    margin-top: 16px;
+    background:
+      linear-gradient(rgba(19, 41, 75, 0.9), rgba(19, 41, 75, 0.9)),
+      url("../img/campus/union-autumn.webp") center / cover,
+      var(--deep);
   }
-  .scene-page {
-    background-image:
-      linear-gradient(rgba(var(--scene), 0.6), rgba(var(--scene), 0.6)),
-      url("../img/illini-union-quad-960.webp");
-    background-attachment: scroll;
-  }
-  .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .hero-text { padding: 48px 0 40px; }
-  .hero-quiet .hero-text { padding: 40px 0 32px; max-width: none; }
-  .hero h1 { font-size: 40px; letter-spacing: -0.02em; }
-  .hero-quiet h1 { font-size: 32px; letter-spacing: -0.01em; }
-  .preview { padding-left: 12px; }
-  .auth { padding: 24px 20px; }
-  .scene-page main { padding-top: 32px; }
-  h1.page { font-size: 28px; }
-  .banner { padding: 20px; gap: 16px; }
-  .banner .aside { margin-left: 0; }
+  .hero-quiet-text { padding: 36px 24px 32px; }
+  .landing-section { padding-top: 80px; }
+  .ways { grid-template-columns: minmax(0, 1fr); }
+  .ask-band { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bento .b-wide { grid-row: span 1; min-height: 240px; }
+  .bento .b-half { grid-column: span 1; }
+  .auth-body { padding: 0 22px 26px; }
+  .scene-page main { padding-top: 28px; }
+  .banner { padding: 22px; gap: 16px; }
+  .banner .aside { flex-basis: 100%; margin-left: 0; padding: 16px 0 0; border-left: 0; border-top: 2px dashed rgba(255, 255, 255, 0.45); }
+}
+
+@media (max-width: 760px) {
+  ol.route { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  ol.route::before { left: 26px; right: auto; top: 28px; bottom: 28px; border-top: 0; border-left: 3px dashed rgba(255, 106, 20, 0.6); }
+  ol.route > li { min-height: 56px; padding-left: 76px; }
+  ol.route > li::before { position: absolute; left: 0; top: 0; margin: 0; }
 }
 
 @media (max-width: 640px) {
-  /* The example match and its caption stand lower on a narrow screen. */
-  .hero:not(.hero-quiet) + .home-body { padding-top: 136px; }
   .row { flex-direction: column; gap: 8px; }
   .side { flex-direction: row; align-items: center; flex-wrap: wrap; }
   /* A long badge wraps instead of widening a 320px page (WCAG 1.4.10). */
   .badge { white-space: normal; flex: 0 1 auto; }
   .bars li { grid-template-columns: 56px minmax(0, 1fr); }
   .bars .meta { grid-column: 1 / -1; justify-content: flex-start; }
+  .way { grid-template-columns: minmax(0, 1fr); }
+  .way > img { height: 210px; }
+  .bento { grid-template-columns: minmax(0, 1fr); }
+  .bento .b-wide, .bento .b-half { grid-column: span 1; }
+  .bento .b-tall { grid-row: span 1; }
+  .bento-photo { min-height: 220px; }
+  .pass-stage { padding: 46px 10px 0; }
+  .pass-when span { font-size: 40px; }
+  .stamp { width: 104px; height: 82px; top: -26px; right: -6px; }
+  .b-match { left: -6px; }
+  .b-yes { right: -4px; }
+  .finale { padding: 52px 20px; }
+}
+
+/* A phone: the logo and Log in share one line. */
+@media (max-width: 479px) {
+  .brand { font-size: 16px; gap: 8px; }
+  .brand img { width: 32px; height: 32px; }
+  .account { gap: 4px; }
+  .account a.login { padding: 0 12px; }
 }
 
 /* --- The entrance ----------------------------------------------------------
@@ -1352,21 +1790,15 @@ footer.site a { color: var(--ink-2); }
   }
 }
 @keyframes enter-anyway { to { opacity: 1; } }
-@media print {
-  [data-enter], [data-enter-list] > * { opacity: 1 !important; animation: none !important; }
-}
-
-/* A phone: the logo, Log in and Sign up share one line. */
-@media (max-width: 479px) {
-  .brand { font-size: 18px; gap: 8px; }
-  .brand img { width: 28px; height: 28px; }
-  .account { gap: 4px; }
-  .account a { padding: 0 10px; }
-  .account a.signup { padding: 0 12px; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+}
+
+@media print {
+  body::before { display: none; }
+  html, body { background: #ffffff; color: #000000; }
+  [data-enter], [data-enter-list] > * { opacity: 1 !important; animation: none !important; }
 }
 
 /* --- Icon shapes -----------------------------------------------------------
@@ -1394,6 +1826,7 @@ footer.site a { color: var(--ink-2); }
   --i-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E");
   --i-chevron-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --i-arrow-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m12 5 7 7-7 7'/%3E%3C/svg%3E");
+  --i-arrow-up-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10v10'/%3E%3Cpath d='M7 17 17 7'/%3E%3C/svg%3E");
   --i-circle-help: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
   --i-graduation-cap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z'/%3E%3Cpath d='M22 10v6'/%3E%3Cpath d='M6 12.5V16a6 3 0 0 0 12 0v-3.5'/%3E%3C/svg%3E");
   --i-book-open: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v16'/%3E%3Cpath d='M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z'/%3E%3C/svg%3E");
@@ -1423,6 +1856,7 @@ footer.site a { color: var(--ink-2); }
 .i-x, [data-icon="x"]::before { --i: var(--i-x); }
 .i-chevron-down, [data-icon="chevron-down"]::before { --i: var(--i-chevron-down); }
 .i-arrow-right, [data-icon="arrow-right"]::before { --i: var(--i-arrow-right); }
+.i-arrow-up-right, [data-icon="arrow-up-right"]::before { --i: var(--i-arrow-up-right); }
 .i-circle-help, [data-icon="circle-help"]::before { --i: var(--i-circle-help); }
 .i-graduation-cap, [data-icon="graduation-cap"]::before { --i: var(--i-graduation-cap); }
 .i-book-open, [data-icon="book-open"]::before { --i: var(--i-book-open); }

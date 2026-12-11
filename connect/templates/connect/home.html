@@ -1,14 +1,21 @@
 {% extends "connect/base.html" %}
+{% load static %}
 {% comment %}
 Landing page, the one page open to everyone (P1-A5). Visitors who are not
 signed in see what QuadConnect is and how to join, and no student data: the
-match beside the headline is a made-up example, and its caption says so.
-Signed-in users also see what to do about the coming weekend (sign up,
-answer a match, check in, give feedback), the counts, and the recent
-matches they may see: their own, or every match for staff.
+pass beside the headline and the search under it are made-up examples, and
+their captions say so. Signed-in users also see what to do about the coming
+weekend (sign up, answer a match, check in, give feedback), the counts, and
+the recent matches they may see: their own, or every match for staff.
 
-The headline stands on the campus photograph (the "scene" in the
-stylesheet), always over a solid enough layer of Illini blue to read.
+The idea of the page is the QuadPass: a match is a pass to a weekend
+meetup, with who, when, where and what to do on it, and a stub for checking
+in at the venue. The match page itself is drawn the same way (.banner).
+
+The campus photographs are public domain or CC0, so they need no credit.
+Words never sit on a bare photograph. Nothing on the page keeps moving: the
+pass and its notes come in once (static/js/site.js, with Motion), and not at
+all for people who ask for reduced motion.
 {% endcomment %}
 
 {% block title %}QuadConnect - Home{% endblock %}
@@ -16,37 +23,56 @@ stylesheet), always over a solid enough layer of Illini blue to read.
 
 {# Replaces base.html's plain <h1> header with the landing-page hero. #}
 {% block page_header %}
-  <section class="hero scene{% if user.is_authenticated %} hero-quiet{% endif %}" aria-labelledby="hero-title">
-    <div class="wrap">
-      <div class="hero-text">
-        <h1 id="hero-title" data-enter>Meet a fellow Illini this weekend</h1>
+{% if user.is_authenticated %}
+  <section class="hero-quiet on-dark" aria-labelledby="hero-title">
+    <div class="hero-quiet-text">
+      <h1 id="hero-title" data-enter>Meet a fellow Illini <span class="hl">this weekend</span></h1>
+      <p class="lead" data-enter>
+        One match a week, one-on-one or in a small squad, at an approved campus
+        spot, when you are both free.
+      </p>
+      <div class="actions" data-enter>
+        <a class="btn btn-primary" href="{% url 'connect:meet' %}">Meet someone this weekend</a>
+        <a class="btn btn-ghost" href="{% url 'connect:student-list' %}">Browse students</a>
+      </div>
+    </div>
+  </section>
+{% else %}
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero-grid">
+      <p class="eyebrow" data-enter><span class="spark" aria-hidden="true"></span>Weekend meetups for Illinois students</p>
+      <h1 id="hero-title" class="hero-title">
+        <span data-enter>Skip the swipe.</span>
+        <span data-enter>Meet on <span class="hl">the Quad.</span></span>
+      </h1>
+
+      <div class="hero-copy">
         <p class="lead" data-enter>
           QuadConnect matches verified Illinois students into weekend meetups,
           one-on-one or in small squads, at approved campus locations, based on
           shared interests and when they are free.
         </p>
         <div class="actions" data-enter>
-          {% if user.is_authenticated %}
-            <a class="btn btn-primary" href="{% url 'connect:meet' %}">Meet someone this weekend</a>
-            <a class="btn btn-secondary" href="{% url 'connect:student-list' %}">Browse students</a>
-          {% else %}
-            <a class="btn btn-primary" href="{% url 'account_signup' %}">Sign up</a>
-            <a class="btn btn-secondary" href="{% url 'account_login' %}">Log in</a>
-          {% endif %}
+          {% include "account/snippets/illinois_button.html" %}
         </div>
-        <p class="credit">{% include "connect/_photo_credit.html" %}</p>
+        <ul class="facts" role="list" data-enter-list>
+          <li><span class="icon i-users"></span>1-on-1, or a squad of 4&ndash;8</li>
+          <li><span class="icon i-clock"></span>Saturday and Sunday, 10 AM &ndash; 6 PM</li>
+          <li><span class="icon i-map-pin"></span>Approved campus spots</li>
+        </ul>
       </div>
 
-      {% if not user.is_authenticated %}
-        {# What a student gets each week, drawn with the app's own pieces. #}
-        <figure class="preview" data-enter>
-          <div class="plan">
-            <div class="plan-top">
+      {# What a student gets when they are matched, drawn with the app's own pieces. #}
+      <figure class="pass-stage" data-enter data-pass>
+        <div class="pass-wrap" data-tilt>
+          <div class="pass pass-back k-squad" aria-hidden="true"><div class="pass-top"></div></div>
+          <div class="pass k-friend">
+            <div class="pass-top">
               <span class="badge">Friend Connect (1-on-1)</span>
-              <p class="when">Saturday, 2 &ndash; 4 PM</p>
-              <p class="where">Coffee at the Illini Union</p>
+              <p class="pass-when">Saturday <span>2&ndash;4 PM</span></p>
+              <p class="pass-where">Coffee at the Illini Union</p>
             </div>
-            <div class="plan-body">
+            <div class="pass-body">
               <div class="pair">
                 <div class="faces" aria-hidden="true">
                   <span class="face k-friend">MR</span><span class="face">You</span>
@@ -55,11 +81,6 @@ stylesheet), always over a solid enough layer of Illini blue to read.
                   <div class="title">Maya and you</div>
                   <div class="subtitle">You are both free then</div>
                 </div>
-                <div class="weekend" role="img" aria-label="Saturday 2 to 4 PM, marked on the weekend grid">
-                  <span></span><span class="h">10</span><span class="h">12</span><span class="h">2</span><span class="h">4</span>
-                  <span class="d">Sat</span><span class="c"></span><span class="c"></span><span class="c on"></span><span class="c"></span>
-                  <span class="d">Sun</span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span>
-                </div>
               </div>
               <ul class="chips" role="list" aria-label="What you both like">
                 <li class="chip chip-match">Music</li>
@@ -67,37 +88,169 @@ stylesheet), always over a solid enough layer of Illini blue to read.
                 <li class="chip chip-match">Photography</li>
               </ul>
             </div>
+            <div class="pass-stub">
+              <div>
+                <p class="stub-label"><img src="{% static 'img/logo.svg' %}" alt="" width="22" height="22">QuadPass</p>
+                <p class="stub-note">Check in at the venue, from 30 minutes before</p>
+              </div>
+              <span class="barcode" aria-hidden="true"></span>
+            </div>
           </div>
-          <figcaption>An example of the match a student gets each week.</figcaption>
-        </figure>
-      {% endif %}
+          <img class="stamp" src="{% static 'img/campus/union-autumn.webp' %}" width="720" height="540"
+               alt="The Illini Union across the Main Quad, framed by red and orange autumn trees.">
+          <p class="note-bubble b-match" aria-hidden="true"><img src="{% static 'img/logo.svg' %}" alt="" width="26" height="26">You have a match: Saturday 2:00 PM</p>
+          <p class="note-bubble b-yes" aria-hidden="true"><span class="face k-friend">MR</span>Maya accepted<span class="icon i-check"></span></p>
+        </div>
+        <figcaption>An example of the pass a student gets when they are matched.</figcaption>
+      </figure>
     </div>
   </section>
+{% endif %}
 {% endblock %}
 
 {% block content %}
-<div class="wrap home-body">
-
 {% if not user.is_authenticated %}
 
-  <h2 class="section">How it works</h2>
-  <ol class="grid steps" role="list" data-enter-list>
-    <li class="card">
-      <h3 class="card-title">Sign in</h3>
-      <p>With your Google account, or a username and password.</p>
-    </li>
-    <li class="card">
-      <h3 class="card-title">Tell us what you like</h3>
-      <p>Your interests, the clubs you are in, and when you are free on weekends.</p>
-    </li>
-    <li class="card">
-      <h3 class="card-title">Meet up</h3>
-      <p>Each week you get one match, one-on-one or a small squad, at an approved
-         campus spot, with an activity to break the ice.</p>
-    </li>
-  </ol>
+  <section class="landing-section" aria-labelledby="how-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">How it works</p>
+        <h2 class="display" id="how-title" data-enter>Your weekend, in four stops</h2>
+      </div>
+      <ol class="route" role="list" data-enter-list>
+        <li>
+          <h3>Make your profile</h3>
+          <p>Your interests, the clubs you are in, and when you are free on weekends.</p>
+        </li>
+        <li>
+          <h3>Sign up for the weekend</h3>
+          <p>One-on-one, or a squad of four to eight.</p>
+        </li>
+        <li>
+          <h3>Get your pass</h3>
+          <p>You are matched as soon as someone shares an interest and a free time. Accept it, or let it go.</p>
+        </li>
+        <li>
+          <h3>Check in, then rate it</h3>
+          <p>Check-in opens 30 minutes before the start. Afterwards, say how it went.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="landing-section" aria-labelledby="ways-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Two ways to meet</p>
+        <h2 class="display" id="ways-title" data-enter>One new friend, or a whole <span class="hl">squad</span></h2>
+      </div>
+      <ul class="ways" role="list" data-enter-list>
+        <li class="way k-friend">
+          <img src="{% static 'img/campus/courtyard-cafe.webp' %}" width="540" height="720" loading="lazy"
+               alt="A coffee cup on a caf&eacute; table, with rows of wooden chairs behind it.">
+          <div class="way-body">
+            <span class="badge">Friend Connect (1-on-1)</span>
+            <h3>Just the two of you</h3>
+            <p>One student who shares an interest with you and is free when you are.</p>
+            <ul class="chips" role="list" aria-label="Good for">
+              <li class="chip">Coffee</li><li class="chip">Campus walk</li><li class="chip">Study/social space</li>
+            </ul>
+          </div>
+        </li>
+        <li class="way k-squad">
+          <img src="{% static 'img/campus/union-lawn.webp' %}" width="720" height="540" loading="lazy"
+               alt="Students on the Main Quad lawn in summer, in front of the Illini Union.">
+          <div class="way-body">
+            <span class="badge">Squad Connect (4-8 students)</span>
+            <h3>A table of four to eight</h3>
+            <p>A small group around something you all like. Less pressure, more people.</p>
+            <ul class="chips" role="list" aria-label="Good for">
+              <li class="chip">Board games</li><li class="chip">Food</li><li class="chip">Sports</li>
+            </ul>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="landing-section" aria-labelledby="ask-title">
+    <div class="wrap ask-band">
+      <div class="ask-copy">
+        <p class="kicker">Ask in plain English</p>
+        <h2 class="display" id="ask-title" data-enter>Search the way you <span class="hl blue">text</span></h2>
+        <p class="lead">Type who you are looking for, as you would say it. A language model
+          turns your words into search filters.</p>
+      </div>
+      <figure class="ask-demo" data-enter>
+        <p class="ask-q"><span class="icon i-search"></span>a gaming squad for saturday afternoon</p>
+        <span class="ask-turn" aria-hidden="true"><span class="icon i-chevron-down"></span></span>
+        <ul class="chips" role="list" aria-label="The filters it reads">
+          <li class="chip chip-match">Gaming</li>
+          <li class="chip">Squad Connect</li>
+          <li class="chip">Saturday</li>
+          <li class="chip">2 &ndash; 4 PM</li>
+        </ul>
+        <figcaption>An example request, and the filters the model reads from it.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="landing-section" aria-labelledby="safe-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Made for Illinois</p>
+        <h2 class="display" id="safe-title" data-enter>Students only. Public spots. <span class="hl">Your call.</span></h2>
+      </div>
+      <ul class="bento" role="list" data-enter-list>
+        <li class="bento-photo b-wide">
+          <img src="{% static 'img/campus/quad.webp' %}" width="720" height="540" loading="lazy"
+               alt="Students crossing the Main Quad toward the green dome of Foellinger Auditorium.">
+          <span class="place">The Main Quad</span>
+        </li>
+        <li class="card bento-card">
+          <span class="tile k-friend" aria-hidden="true"><span class="icon i-badge-check"></span></span>
+          <h3>NetID only</h3>
+          <p>Everyone logs in with an illinois.edu account, so the people you meet are students here.</p>
+        </li>
+        <li class="bento-photo b-tall">
+          <img src="{% static 'img/campus/altgeld.webp' %}" width="540" height="720" loading="lazy"
+               alt="Altgeld Hall's tower and the Alma Mater statue behind a bed of orange and purple flowers.">
+          <span class="place">Altgeld Hall</span>
+        </li>
+        <li class="card bento-card">
+          <span class="tile k-squad" aria-hidden="true"><span class="icon i-map-pin"></span></span>
+          <h3>Public, approved spots</h3>
+          <p>Every meetup is at an approved place on campus, like the Illini Union or Grainger Library.</p>
+        </li>
+        <li class="card bento-card b-half">
+          <span class="tile k-outdoor" aria-hidden="true"><span class="icon i-check"></span></span>
+          <h3>Mutual, or nothing</h3>
+          <p>You see someone's Illinois email address only if you both choose to stay connected.</p>
+        </li>
+        <li class="bento-photo b-half">
+          <img src="{% static 'img/campus/alma-mater.webp' %}" width="720" height="480" loading="lazy"
+               alt="The Alma Mater statue in the snow.">
+          <span class="place">The Alma Mater</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="landing-section" aria-labelledby="finale-title">
+    <div class="wrap">
+      <div class="finale on-dark">
+        <img class="mark" src="{% static 'img/logo.svg' %}" alt="" width="80" height="80" loading="lazy">
+        <h2 class="display" id="finale-title" data-enter>Your first pass is one login away.</h2>
+        <p class="lead">For University of Illinois students, with your NetID.</p>
+        <div class="actions" data-enter>
+          {% include "account/snippets/illinois_button.html" %}
+        </div>
+      </div>
+    </div>
+  </section>
 
 {% else %}
+<div class="wrap home-body">
 
   {% if notice %}
     {# What to do about the coming weekend (meetups.notice). #}
@@ -156,7 +309,6 @@ stylesheet), always over a solid enough layer of Illini blue to read.
     <strong>{{ average_rating|floatformat:2|default:"no data yet" }}</strong> / 5
   </div>
 
-{% endif %}
-
 </div>
+{% endif %}
 {% endblock %}

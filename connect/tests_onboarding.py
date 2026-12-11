@@ -1,6 +1,6 @@
 """
-Tests for joining QuadConnect (connect/onboarding.py): a double click on
-"Create account", setting up a profile after the first login, and the
+Tests for joining QuadConnect (connect/onboarding.py): setting up a profile
+after the first Illinois login, the name and NetID that login gives, and the
 profile's photo and headline.
 
     python manage.py test connect.tests_onboarding
@@ -12,8 +12,7 @@ import tempfile
 from io import BytesIO
 from unittest.mock import patch
 
-from allauth.account.adapter import DefaultAccountAdapter
-from allauth.account.models import EmailAddress
+from allauth.socialaccount.models import SocialAccount
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -22,6 +21,7 @@ from django.utils.html import escape
 from PIL import Image
 
 from .models import Interest, InterestCategory, StudentProfile, TimeBlock, Weekday
+from .tests_a5 import MICROSOFT, STAFF_LOGIN, graph_profile, illinois_login
 
 PASSWORD = "quad-Connect-2026!"  # noqa: S105 - a test password
 NUDGE = "Your profile is not set up yet."
@@ -55,46 +55,28 @@ class OnboardingTestCase(TestCase):
         return data
 
 
-class SignUpTests(OnboardingTestCase):
+class LoginTests(OnboardingTestCase):
 
-    def test_a_second_copy_of_the_form_gets_the_form_back_not_a_500(self):
-        # A double click: both copies pass the "username taken" check before
-        # either is saved. With the check skipped, this copy is the second.
-        with patch.object(DefaultAccountAdapter, "clean_username",
-                          lambda self, username, shallow=False: username):
-            response = self.client.post(reverse("account_signup"), {
-                "username": "maddy", "email": "maddy.again@gmail.com",
-                "password1": PASSWORD, "password2": PASSWORD})
-        self.assertContains(response, "The account was not created.")
-        self.assertContains(response, escape('The username "maddy" was taken a moment ago'))
-        self.assertEqual(User.objects.filter(username="maddy").count(), 1)
-        self.assertNotIn("_auth_user_id", self.client.session)
-
-    def test_a_new_account_goes_on_to_set_up_its_profile(self):
-        response = self.client.post(reverse("account_signup"), {
-            "username": "mbrooks", "email": "MBrooks2@illinois.edu",
-            "password1": PASSWORD, "password2": PASSWORD}, follow=True)
-        self.assertRedirects(response, reverse("connect:profile"))
+    @override_settings(SOCIALACCOUNT_PROVIDERS=MICROSOFT)
+    def test_a_new_student_sets_up_their_profile_first(self):
+        response = illinois_login(self.client, graph_profile(
+            givenName="Madison", surname="Brooks", mail="mbrooks2@illinois.edu",
+            userPrincipalName="MBrooks2@illinois.edu"), next_url="/reports/")
+        self.assertRedirects(response, reverse("connect:profile"), fetch_redirect_response=False)
+        response = self.client.get(reverse("connect:profile"))
         self.assertContains(response, "<h1 class=\"page\">Set up your profile</h1>", html=True)
-        # The NetID is read from an illinois.edu address.
-        self.assertEqual(response.context["form"]["net_id"].value(), "mbrooks2")
+        # The name and NetID come from the university's login.
+        form = response.context["form"]
+        self.assertEqual((form["full_name"].value(), form["net_id"].value()), ("Madison Brooks", "mbrooks2"))
         self.assertNotContains(response, NUDGE)  # not on the form itself
         # Only hobbies and clubs are offered: meeting activities are for matches.
         self.assertContains(response, "UIUC Esports")
         self.assertNotContains(response, "Coffee")
 
-
-class LoginTests(OnboardingTestCase):
-
-    def test_a_student_with_no_profile_sets_it_up_first(self):
-        response = self.client.post(reverse("account_login") + "?next=/reports/",
-                                    {"login": "maddy", "password": PASSWORD})
-        self.assertRedirects(response, reverse("connect:profile"), fetch_redirect_response=False)
-
     def test_staff_go_where_they_were_going(self):
         User.objects.create_user("staffer", password=PASSWORD, is_staff=True)
-        response = self.client.post(reverse("account_login") + "?next=/reports/",
-                                    {"login": "staffer", "password": PASSWORD})
+        response = self.client.post(STAFF_LOGIN, {"username": "staffer", "password": PASSWORD,
+                                                  "next": "/reports/"})
         self.assertRedirects(response, "/reports/", fetch_redirect_response=False)
 
 
@@ -129,11 +111,23 @@ class ProfileTests(OnboardingTestCase):
         self.assertContains(roster, f'class="me" href="{profile.get_absolute_url()}"')
         self.assertNotContains(roster, NUDGE)
 
-    def test_a_google_sign_in_with_the_netid_address_is_verified(self):
-        EmailAddress.objects.create(user=self.maddy, email="mbrooks2@illinois.edu",
-                                    verified=True, primary=True)
-        self.client.post(reverse("connect:profile"), self.answers())
-        self.assertTrue(StudentProfile.objects.get(user=self.maddy).is_sso_verified)
+    def test_the_illinois_login_gives_the_name_and_netid_and_they_cannot_be_changed(self):
+        SocialAccount.objects.create(user=self.maddy, provider="microsoft", uid="m-1", extra_data={
+            "givenName": "Madison", "surname": "Brooks", "userPrincipalName": "MBrooks2@illinois.edu"})
+        response = self.client.get(reverse("connect:profile"))
+        form = response.context["form"]
+        for name, value in [("full_name", "Madison Brooks"), ("net_id", "mbrooks2")]:
+            self.assertEqual(form[name].value(), value)
+            self.assertIn("disabled", str(form[name]))
+        self.assertContains(response, "From your Illinois login. It cannot be changed here.", count=2)
+        # A changed copy of the form changes neither, on setting up or editing.
+        for _ in range(2):
+            self.client.post(reverse("connect:profile"), self.answers(full_name="Someone Else",
+                                                                      net_id="jordan4"))
+            profile = StudentProfile.objects.get(user=self.maddy)
+            self.assertEqual((profile.full_name, profile.net_id, profile.illinois_email),
+                             ("Madison Brooks", "mbrooks2", "mbrooks2@illinois.edu"))
+            self.assertTrue(profile.is_sso_verified)
 
     def test_each_problem_is_named_and_nothing_is_saved(self):
         problems = {

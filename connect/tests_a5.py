@@ -1,25 +1,32 @@
 """
 Tests for P1-A5: logins, protected pages and APIs, and the public API.
+Students log in only with their University of Illinois account (Microsoft
+Entra ID); course staff with a password on /admin/login/.
 
     python manage.py test connect
 
-Google itself is never called. The Google tests configure a dummy client,
-then check that the button appears and that it sends the browser to Google
-with that client and our callback address.
+Microsoft itself is never called. The tests configure a dummy client, then
+check that the button sends the browser to the university's login with that
+client and our callback address, and play Microsoft's side of the login
+(illinois_login).
 """
 
 from io import StringIO
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlsplit
 
 import requests
 from allauth.account.adapter import get_adapter
+from allauth.socialaccount.models import SocialAccount
+from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.core.management import call_command
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import get_resolver, reverse
 from django.utils.html import escape
 
+from .management.commands.seed_demo_data import STAFF_PASSWORD
 from .models import StudentProfile
 
 PUBLIC_ROUTES = {"home", "privacy", "api-summary"}
@@ -27,11 +34,40 @@ STAFF_ROUTES = {"analytics"}  # P1-A10: shows what other students searched for
 # A value for each URL parameter, so every route can be requested.
 SAMPLE_KWARGS = {"pk": 1, "chart": "chart1", "fmt": "png", "path": "profile_photos/none.jpg"}
 
-GOOGLE = {"google": {"SCOPE": ["profile", "email"], "OAUTH_PKCE_ENABLED": True,
-                     "AUTH_PARAMS": {"access_type": "online", "prompt": "select_account"},
-                     "APPS": [{"client_id": "test-client.apps.googleusercontent.com",
-                               "secret": "test-secret", "key": ""}]}}
-NO_GOOGLE = {"google": {"SCOPE": ["profile", "email"]}}
+# The provider as settings/base.py configures it, without the developer's own
+# client from .env, so the tests run the same everywhere.
+PROVIDER = {key: value for key, value in settings.SOCIALACCOUNT_PROVIDERS["microsoft"].items()
+            if key != "APPS"}
+NO_MICROSOFT = {"microsoft": PROVIDER}
+MICROSOFT = {"microsoft": {**PROVIDER, "APPS": [{"client_id": "test-client",
+                                                 "secret": "test-secret", "key": ""}]}}
+UIUC_TENANT = "44467e6f-462c-4ea2-823f-7800de5434e3"
+STAFF_LOGIN = "/admin/login/"
+
+
+def graph_profile(**changes):
+    """Microsoft Graph's /me for a University of Illinois student, as allauth
+    asks for it: with phone numbers and job title, which are not kept."""
+    return {"id": "6f1c2b9e-0000-4000-8000-000000000001", "displayName": "Lovelace, Ada",
+            "givenName": "Ada", "surname": "Lovelace", "mail": "alovela2@illinois.edu",
+            "userPrincipalName": "alovela2@illinois.edu", "mailNickname": "alovela2",
+            "mobilePhone": "+1 217 555 0100", "businessPhones": ["+1 217 555 0101"],
+            "jobTitle": "Student", "officeLocation": None, "preferredLanguage": "en-US",
+            "companyName": None, **changes}
+
+
+def illinois_login(client, graph, next_url=None):
+    """The whole Illinois login with Microsoft played by the test: the button,
+    then Microsoft's redirect back with a code, which the site trades for a
+    token, and the token for the student's Graph profile."""
+    login = reverse("microsoft_login") + (f"?next={next_url}" if next_url else "")
+    state = parse_qs(urlsplit(client.post(login)["Location"]).query)["state"][0]
+    token = {"access_token": "test-token", "token_type": "Bearer", "expires_in": 3600}
+    me = Mock(**{"json.return_value": graph})
+    with (patch("allauth.socialaccount.providers.oauth2.client.OAuth2Client.get_access_token",
+                return_value=token),
+          patch("requests.Session.get", return_value=me)):
+        return client.get(reverse("microsoft_callback"), {"code": "test-code", "state": state})
 
 
 def connect_routes():
@@ -43,6 +79,7 @@ def connect_routes():
         yield route.name, reverse("connect:" + route.name, kwargs=kwargs)
 
 
+@override_settings(SOCIALACCOUNT_PROVIDERS=MICROSOFT)
 class AuthTestCase(TestCase):
 
     @classmethod
@@ -67,8 +104,9 @@ class AccessTests(AuthTestCase):
                     self.assertEqual(response.status_code, 401)
                     self.assertIn("error", response.json())
                     self.assertNotIn("Access-Control-Allow-Origin", response)
-                else:
-                    self.assertRedirects(response, f"{login}?next={path}",
+                else:  # staff pages: the staff login, as students have no password
+                    expected = STAFF_LOGIN if name in STAFF_ROUTES else login
+                    self.assertRedirects(response, f"{expected}?next={path}",
                                          fetch_redirect_response=False)
 
     def test_a_signed_in_member_can_open_every_route(self):
@@ -96,17 +134,10 @@ class AccessTests(AuthTestCase):
 
     def test_the_landing_page_is_public_and_shows_no_student_data(self):
         response = self.client.get(reverse("connect:home"))
-        self.assertContains(response, f'href="{reverse("account_signup")}">Sign up</a>')
+        self.assertContains(response, '<form class="sso" method="post" action="/accounts/microsoft/login/">')
         self.assertNotContains(response, "Recent matches")
         self.assertNotContains(response, "QC-")  # no check-in codes
         self.assertContains(response, f'href="{reverse("connect:privacy")}"')  # footer
-
-    def test_admin_signs_in_through_the_rate_limited_login_page(self):
-        response = self.client.get(reverse("admin:login") + "?next=/admin/")
-        self.assertRedirects(response, reverse("account_login") + "?next=/admin/",
-                             fetch_redirect_response=False)
-        self.client.force_login(User.objects.get(username="tester"))
-        self.assertEqual(self.client.get(reverse("admin:index")).status_code, 200)
 
     def test_pages_seen_logged_in_are_never_cached(self):
         self.assertNotIn("no-store", self.client.get(reverse("connect:home")).get("Cache-Control", ""))
@@ -132,7 +163,6 @@ class NavigationTests(AuthTestCase):
     def test_protected_links_are_hidden_before_login(self):
         response = self.client.get(reverse("connect:home"))
         self.assertContains(response, f'href="{reverse("account_login")}"')
-        self.assertContains(response, f'href="{reverse("account_signup")}"')
         for name in ["student-list", "match-list", "insights", "reports", "api-docs"]:
             self.assertNotContains(response, f'href="{reverse("connect:" + name)}"')
 
@@ -143,7 +173,7 @@ class NavigationTests(AuthTestCase):
             self.assertContains(response, f'href="{reverse("connect:" + name)}"')
         self.assertContains(response, "Signed in as <strong>member</strong>")
         self.assertContains(response, f'<form method="post" action="{reverse("account_logout")}">')
-        self.assertNotContains(response, f'href="{reverse("account_signup")}"')
+        self.assertNotContains(response, f'href="{reverse("account_login")}"')
 
     def test_the_admin_link_is_for_staff_only(self):
         admin = f'href="{reverse("admin:index")}"'
@@ -154,56 +184,46 @@ class NavigationTests(AuthTestCase):
         self.assertContains(self.client.get(reverse("connect:home")), admin)
 
 
-# --- Part 1.1-1.2: username/password sign-up, login and logout --------------------
+# --- Part 1.1-1.2: the login page, the staff login and logout --------------------
 
 
 class AccountTests(AuthTestCase):
-    PASSWORD = "quad-Connect-2026!"  # noqa: S105 - a test password
 
-    def make_ada(self):
-        """A student who has set up a profile, so a login goes where it was
-        headed rather than to the profile form (onboarding.py)."""
-        ada = User.objects.create_user("ada", "ada@illinois.edu", self.PASSWORD)
-        StudentProfile.objects.create(user=ada, net_id="ada", illinois_email="ada@illinois.edu",
-                                      full_name="Ada Lovelace", college="Grainger College of Engineering")
+    def test_the_login_page_offers_only_the_illinois_login(self):
+        response = self.client.get(reverse("account_login"))
+        self.assertContains(response, "Log in with your Illinois NetID")
+        self.assertContains(response, '<form class="sso" method="post" action="/accounts/microsoft/login/">')
+        self.assertContains(response, f'href="{STAFF_LOGIN}"')
+        self.assertNotContains(response, 'type="password"')
+        self.assertNotContains(response, "Sign up")
+        # No password login, sign-up or password reset behind the page either.
+        response = self.client.post(reverse("account_login"), {"login": "tester", "password": STAFF_PASSWORD})
+        self.assertEqual(response.status_code, 403)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        for path in ["/accounts/signup/", "/accounts/password/reset/"]:
+            self.assertEqual(self.client.get(path).status_code, 404, path)
 
-    def test_sign_up_creates_the_account_and_logs_in(self):
-        response = self.client.post(reverse("account_signup"), {
-            "username": "newstudent", "email": "newstudent@illinois.edu",
-            "password1": self.PASSWORD, "password2": self.PASSWORD})
-        # A new account has no profile yet, so it is set up first.
-        self.assertRedirects(response, reverse("connect:profile"), fetch_redirect_response=False)
-        self.assertTrue(User.objects.filter(username="newstudent").exists())
-        self.assertContains(self.client.get(reverse("connect:home")), "Signed in as <strong>newstudent</strong>")
-
-    def test_sign_up_errors_name_the_field(self):
-        response = self.client.post(reverse("account_signup"), {
-            "username": "newstudent", "email": "not-an-email",
-            "password1": self.PASSWORD, "password2": "something else"})
-        self.assertContains(response, "The account was not created.")
-        self.assertContains(response, 'aria-invalid="true"')
-        self.assertFalse(User.objects.filter(username="newstudent").exists())
-
-    def test_log_in_with_username_or_email_then_return_to_next(self):
-        self.make_ada()
-        for login in ["ada", "ada@illinois.edu"]:
-            with self.subTest(login=login):
-                response = self.client.post(reverse("account_login") + "?next=/reports/",
-                                            {"login": login, "password": self.PASSWORD})
-                self.assertRedirects(response, "/reports/", fetch_redirect_response=False)
-                self.client.post(reverse("account_logout"))
-
-    def test_next_rides_in_the_login_form(self):
-        self.make_ada()
-        self.assertContains(self.client.get(reverse("account_login") + "?next=/reports/"),
-                            'name="next" value="/reports/"')
-        response = self.client.post(reverse("account_login"),  # next only in the form
-                                    {"login": "ada", "password": self.PASSWORD, "next": "/reports/"})
+    def test_staff_log_in_with_a_password_on_the_admin_page(self):
+        response = self.client.post(STAFF_LOGIN, {"username": "tester", "password": STAFF_PASSWORD,
+                                                  "next": "/reports/"})
         self.assertRedirects(response, "/reports/", fetch_redirect_response=False)
+        self.assertEqual(self.client.get(reverse("admin:index")).status_code, 200)
 
-    def test_a_wrong_password_is_reported(self):
-        response = self.client.post(reverse("account_login"), {"login": "tester", "password": "wrong"})
-        self.assertContains(response, 'role="alert"')
+    def test_a_student_cannot_use_the_staff_login(self):
+        User.objects.create_user("ada", password=STAFF_PASSWORD)
+        response = self.client.post(STAFF_LOGIN, {"username": "ada", "password": STAFF_PASSWORD})
+        self.assertContains(response, "staff account")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_wrong_staff_passwords_are_rate_limited(self):
+        cache.clear()  # the limit is counted in the cache
+        self.addCleanup(cache.clear)
+        for _ in range(5):
+            self.assertContains(self.client.post(STAFF_LOGIN, {"username": "tester", "password": "wrong"}),
+                                "Please enter the correct username and password")
+        # The sixth try in five minutes is refused, even with the right password.
+        response = self.client.post(STAFF_LOGIN, {"username": "tester", "password": STAFF_PASSWORD})
+        self.assertContains(response, "Too many failed login attempts")
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_log_out_takes_a_post(self):
@@ -214,82 +234,91 @@ class AccountTests(AuthTestCase):
         self.assertRedirects(response, reverse("connect:home"), fetch_redirect_response=False)
         self.assertNotIn("_auth_user_id", self.client.session)
 
-    def test_login_page_offers_no_password_reset(self):
-        # No mail server: a reset email could never arrive.
-        self.assertNotContains(self.client.get(reverse("account_login")), reverse("account_reset_password"))
-        response = self.client.get(reverse("account_reset_password"))
-        self.assertContains(response, "can't send email yet")
-        self.assertNotContains(response, "<form")
+
+# --- Part 2: the University of Illinois login (Microsoft Entra ID) -----------------
 
 
-# --- Part 2: Google ----------------------------------------------------------------
+class IllinoisLoginTests(AuthTestCase):
 
+    @override_settings(SOCIALACCOUNT_PROVIDERS=NO_MICROSOFT)
+    def test_without_a_client_the_page_says_login_is_not_set_up(self):
+        response = self.client.get(reverse("account_login"))
+        self.assertContains(response, "Login is not set up")
+        self.assertNotContains(response, "Log in with your Illinois NetID")
 
-class GoogleTests(AuthTestCase):
-
-    @override_settings(SOCIALACCOUNT_PROVIDERS=NO_GOOGLE)
-    def test_no_button_without_a_google_client(self):
-        self.assertNotContains(self.client.get(reverse("account_login")), "Continue with Google")
-
-    @override_settings(SOCIALACCOUNT_PROVIDERS=GOOGLE)
-    def test_login_and_sign_up_pages_offer_google(self):
-        for name in ["account_login", "account_signup"]:
-            response = self.client.get(reverse(name))
-            self.assertContains(response, "Continue with Google")
-            self.assertContains(response, '<form method="post" action="/accounts/google/login/')
-
-    @override_settings(SOCIALACCOUNT_PROVIDERS=GOOGLE,
-                       SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"))
-    def test_behind_the_https_proxy_google_calls_back_over_https(self):
-        # As PythonAnywhere's proxy sends it: the browser's Host, and the scheme it used.
-        response = self.client.post(reverse("google_login"), HTTP_HOST="testserver",
-                                    HTTP_X_FORWARDED_PROTO="https")
-        query = parse_qs(urlsplit(response["Location"]).query)
-        self.assertEqual(query["redirect_uri"], ["https://testserver/accounts/google/login/callback/"])
-
-    def google_callback(self, profile):
-        """Go through the Google flow with Google itself mocked: the button,
-        then Google's redirect back with a code, which the site exchanges
-        for the user's profile."""
-        location = self.client.post(reverse("google_login"))["Location"]
-        state = parse_qs(urlsplit(location).query)["state"][0]
-        token = {"access_token": "test-token", "token_type": "Bearer", "expires_in": 3600}
-        with (patch("allauth.socialaccount.providers.oauth2.client.OAuth2Client.get_access_token",
-                    return_value=token),
-              patch("allauth.socialaccount.providers.google.views.GoogleOAuth2Adapter._fetch_user_info",
-                    return_value=profile)):
-            return self.client.get(reverse("google_callback"), {"code": "test-code", "state": state})
-
-    @override_settings(SOCIALACCOUNT_PROVIDERS=GOOGLE)
-    def test_google_sign_in_creates_the_account_and_logs_in(self):
-        response = self.google_callback({"sub": "1234567890", "email": "ada@example.com",
-                                         "email_verified": True, "name": "Ada Lovelace",
-                                         "given_name": "Ada", "family_name": "Lovelace"})
-        # A new account has no profile yet, so it is set up first, with the
-        # name Google gave already filled in.
-        self.assertRedirects(response, reverse("connect:profile"), fetch_redirect_response=False)
-        user = User.objects.get(pk=self.client.session["_auth_user_id"])
-        self.assertEqual((user.email, user.first_name), ("ada@example.com", "Ada"))
-        self.assertTrue(user.socialaccount_set.filter(provider="google", uid="1234567890").exists())
-        form = self.client.get(reverse("connect:profile")).context["form"]
-        self.assertEqual(form["full_name"].value(), "Ada Lovelace")
-
-    @override_settings(SOCIALACCOUNT_PROVIDERS=GOOGLE)
-    def test_google_sign_in_never_takes_over_an_account_by_email(self):
-        # jordan4 is a seeded student; a Google account with the same
-        # address must not be logged in as them.
-        response = self.google_callback({"sub": "999", "email": "jordan4@illinois.edu",
-                                         "email_verified": True, "name": "Someone Else"})
-        self.assertNotIn("_auth_user_id", self.client.session)
-        self.assertRedirects(response, reverse("socialaccount_signup"), fetch_redirect_response=False)
-
-    @override_settings(SOCIALACCOUNT_PROVIDERS=GOOGLE)
-    def test_the_button_sends_the_browser_to_google(self):
-        response = self.client.post(reverse("google_login"))
+    def test_the_button_sends_the_browser_to_the_university_login(self):
+        response = self.client.post(reverse("microsoft_login"))
         url = urlsplit(response["Location"])
         query = parse_qs(url.query)
-        self.assertEqual(url.netloc, "accounts.google.com")
-        self.assertEqual(query["client_id"], ["test-client.apps.googleusercontent.com"])
-        self.assertEqual(query["redirect_uri"], ["http://testserver/accounts/google/login/callback/"])
+        # The university's own directory: no personal Microsoft accounts.
+        self.assertEqual((url.netloc, url.path),
+                         ("login.microsoftonline.com", f"/{UIUC_TENANT}/oauth2/v2.0/authorize"))
+        self.assertEqual(query["client_id"], ["test-client"])
+        self.assertEqual(query["redirect_uri"], ["http://testserver/accounts/microsoft/login/callback/"])
+        self.assertEqual(query["scope"], ["User.Read"])
         self.assertIn("code_challenge", query)  # PKCE
         self.assertEqual(query["prompt"], ["select_account"])
+
+    @override_settings(SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"))
+    def test_behind_the_https_proxy_microsoft_calls_back_over_https(self):
+        # As PythonAnywhere's proxy sends it: the browser's Host, and the scheme it used.
+        response = self.client.post(reverse("microsoft_login"), HTTP_HOST="testserver",
+                                    HTTP_X_FORWARDED_PROTO="https")
+        query = parse_qs(urlsplit(response["Location"]).query)
+        self.assertEqual(query["redirect_uri"], ["https://testserver/accounts/microsoft/login/callback/"])
+
+    def test_the_first_login_creates_the_account_then_the_profile_comes_first(self):
+        response = illinois_login(self.client, graph_profile(), next_url="/reports/")
+        # A new account has no profile yet, so it is set up first, wherever
+        # the student was going.
+        self.assertRedirects(response, reverse("connect:profile"), fetch_redirect_response=False)
+        user = User.objects.get(pk=self.client.session["_auth_user_id"])
+        self.assertEqual((user.username, user.email, user.get_full_name()),
+                         ("alovela2", "alovela2@illinois.edu", "Ada Lovelace"))
+        self.assertFalse(user.has_usable_password())
+        account = user.socialaccount_set.get(provider="microsoft")
+        self.assertEqual(account.uid, "6f1c2b9e-0000-4000-8000-000000000001")
+        # Only what privacy.html says is kept: no phone numbers or job title.
+        self.assertEqual(set(account.extra_data), {"id", "displayName", "givenName", "surname",
+                                                   "mail", "userPrincipalName"})
+        # The name and NetID are on the profile form, and cannot be changed.
+        form = self.client.get(reverse("connect:profile")).context["form"]
+        for name, value in [("full_name", "Ada Lovelace"), ("net_id", "alovela2")]:
+            self.assertEqual(form[name].value(), value)
+            self.assertTrue(form.fields[name].disabled)
+
+    def test_a_seeded_student_logs_in_to_their_own_account(self):
+        # jordan4 is a seeded student with a profile: the university vouches
+        # for jordan4@illinois.edu, so this is their account, under the name
+        # the university has for them.
+        seeded = User.objects.get(email="jordan4@illinois.edu")
+        response = illinois_login(self.client, graph_profile(
+            id="jordan-uid", givenName="Jordan", surname="Alvarez-Reyes",
+            mail="jordan4@illinois.edu", userPrincipalName="jordan4@illinois.edu"), next_url="/reports/")
+        self.assertRedirects(response, "/reports/", fetch_redirect_response=False)
+        self.assertEqual(int(self.client.session["_auth_user_id"]), seeded.pk)
+        self.assertTrue(SocialAccount.objects.filter(user=seeded, uid="jordan-uid").exists())
+        profile = StudentProfile.objects.get(user=seeded)
+        self.assertEqual(profile.full_name, "Jordan Alvarez-Reyes")
+        self.assertTrue(profile.is_sso_verified)
+
+    def test_only_university_of_illinois_accounts_get_in(self):
+        # A guest in the university's directory, from another school.
+        guest = graph_profile(id="guest-uid", mail="someone@gmail.com",
+                              userPrincipalName="someone_gmail.com#EXT#@uillinois.onmicrosoft.com")
+        users = User.objects.count()
+        response = illinois_login(self.client, guest)
+        self.assertRedirects(response, reverse("account_login"), fetch_redirect_response=False)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertEqual((User.objects.count(), SocialAccount.objects.count()), (users, 0))
+        self.assertContains(self.client.get(reverse("account_login")),
+                            "QuadConnect is for University of Illinois students.")
+
+    def test_a_cancelled_login_goes_back_to_the_login_page(self):
+        location = self.client.post(reverse("microsoft_login"))["Location"]
+        state = parse_qs(urlsplit(location).query)["state"][0]
+        response = self.client.get(reverse("microsoft_callback"), {
+            "error": "access_denied", "error_description": "The user cancelled.", "state": state})
+        self.assertRedirects(response, reverse("account_login"), fetch_redirect_response=False)
+        self.assertContains(self.client.get(reverse("account_login")),
+                            "the Illinois login did not finish")

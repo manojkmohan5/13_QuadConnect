@@ -23,6 +23,31 @@ Sections:
 ================================================================================
 
 --------------------------------------------------------------------------------
+WEEK 16 (w/c 2026-12-07)  -  The interface drawn again ("QuadPass"), on
+                             feat/frontend  [Manojkumar]
+--------------------------------------------------------------------------------
+The look of every page, on feat/frontend, cut from
+feat/login-fixes-ai-refinements. No feature, route, form or API changed.
+  - Idea: a match is a pass to a weekend meetup (one plan a week, not
+    swiping). The home page shows an example pass, the four steps, the two
+    ways to meet, "Ask in plain English" and the safety points.
+  - Look: warm off-white page lit by soft orange and blue, Illini-blue ink,
+    white cards. Squad Connect is now deep orange (was purple), also in the
+    charts. New flat logo: four people in a ring, orange and white on blue.
+  - Fonts: Unbounded (headings) and Plus Jakarta Sans (the rest), SIL OFL,
+    self-hosted. Figtree and Bricolage Grotesque removed.
+  - Six campus photos (public domain or CC0, no credit needed or shown);
+    the old CC BY-SA photo and its credit removed.
+  - Motion: entrances as items scroll into view; on the home page the pass
+    settles and its stamp and notes pop in. Nothing loops; off for reduced
+    motion.
+  - Checked: 258 tests pass; contrast of all text on 22 pages at 1440 and
+    390 px; Lighthouse accessibility 100 (7 runs); no sideways scroll at
+    320 px; production collectstatic and a local copy of the CI smoke test.
+Merged into main through PR #20 on 2026-12-10, together with the Illinois
+login, after the CI check passed on the branch.
+
+--------------------------------------------------------------------------------
 WEEK 12 (w/c 2026-11-09)  -  Profile photo and headline, on feature/profile-photo
                              [Manojkumar]
 --------------------------------------------------------------------------------

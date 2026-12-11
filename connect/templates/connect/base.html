@@ -14,7 +14,6 @@ Blocks available to children:
                  sections centre themselves)
     body_class   optional extra class on <body>: " scene-page" puts the
                  campus photo behind the page (sign-in pages)
-    footer_extra optional last line of the footer (the photo's credit)
     page_header  the whole page header; override to replace it (home does)
       heading    the <h1> text, inside page_header
       subtitle   optional line under the heading, inside page_header
@@ -28,8 +27,8 @@ because the link then points at the section, not at the page being shown.
 Each link's icon is drawn by the stylesheet from its data-icon, so the
 link's text stays its whole content.
 
-Before login the navigation shows only Home, plus Log in and Sign up on the
-right; those pages are the only ones a visitor can open (P1-A5). After login
+Before login the navigation shows only Home, plus Log in on the right;
+those pages are the only ones a visitor can open (P1-A5). After login
 the four sections appear, and the pages about QuadConnect itself (Feedback,
 Insights, Reports, API) sit behind "More", a <details>, so it opens without
 JavaScript. On a small screen the navigation is a tab bar along the bottom
@@ -51,10 +50,11 @@ them first; the <noscript> rule below shows them when there is no script.
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}QuadConnect{% endblock %}</title>
   <meta name="description" content="QuadConnect matches verified Illinois students into weekend meetups, one-on-one or in small squads, at approved campus locations.">
+  <meta name="theme-color" content="#f6f2ec">
   <link rel="icon" type="image/svg+xml" href="{% static 'img/logo.svg' %}">
-  <link rel="preload" href="{% static 'fonts/figtree-latin-wght-normal.woff2' %}"
+  <link rel="preload" href="{% static 'fonts/plus-jakarta-sans-latin-wght-normal.woff2' %}"
         as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="{% static 'fonts/bricolage-grotesque-latin-wght-normal.woff2' %}"
+  <link rel="preload" href="{% static 'fonts/unbounded-latin-wght-normal.woff2' %}"
         as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/quadconnect.css' %}">
   <noscript><style>[data-enter], [data-enter-list] > * { opacity: 1 !important; animation: none !important; }</style></noscript>
@@ -67,8 +67,8 @@ them first; the <noscript> rule below shows them when there is no script.
 <header class="site">
   <div class="bar">
     <a class="brand" href="{% url 'connect:home' %}">
-      <img src="{% static 'img/logo.svg' %}" alt="" width="32" height="32">
-      QuadConnect
+      <img src="{% static 'img/logo.svg' %}" alt="" width="38" height="38">
+      <span>Quad<em>Connect</em></span>
     </a>
     {% with u=request.resolver_match.url_name %}
     <nav class="site" aria-label="Main">
@@ -120,10 +120,8 @@ them first; the <noscript> rule below shows them when there is no script.
           <button type="submit">Log out</button>
         </form>
       {% else %}
-        <a href="{% url 'account_login' %}"
-           {% if u == 'account_login' %}class="active" aria-current="page"{% endif %}>Log in</a>
-        <a class="signup" href="{% url 'account_signup' %}"
-           {% if u == 'account_signup' %}aria-current="page"{% endif %}>Sign up</a>
+        <a class="login" href="{% url 'account_login' %}"
+           {% if u == 'account_login' %}aria-current="page"{% endif %}>Log in</a>
       {% endif %}
     </div>
     {% endwith %}
@@ -163,7 +161,6 @@ them first; the <noscript> rule below shows them when there is no script.
   University of Illinois Urbana-Champaign &middot;
   <a href="{% url 'connect:privacy' %}">Privacy</a>
   {% if user.is_staff %}&middot; <a href="{% url 'admin:index' %}">Admin</a>{% endif %}
-  {% block footer_extra %}{% endblock %}
 </footer>
 
 <script src="{% static 'vendor/motion/motion.js' %}" defer></script>

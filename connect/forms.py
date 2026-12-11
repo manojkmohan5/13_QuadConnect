@@ -12,6 +12,7 @@ aria-describedby (help text and error) and aria-invalid="true" on error.
     ProfileForm                   POST  /profile/    set up or edit your own profile
     MeetForm                      POST  /meet/       sign up for the weekend's matching
     FeedbackForm                  POST  /matches/<pk>/feedback/  after a meetup
+    StaffLoginForm                POST  /admin/login/  course staff's password login
 """
 
 import re
@@ -19,9 +20,9 @@ from datetime import timedelta
 from io import BytesIO
 from uuid import uuid4
 
-from allauth.account.forms import LoginForm as AllauthLoginForm
-from allauth.account.models import EmailAddress
+from allauth.account.adapter import get_adapter
 from django import forms
+from django.contrib.admin.forms import AdminAuthenticationForm
 from django.core.files.base import ContentFile
 from django.core.validators import FileExtensionValidator
 from django.db import transaction
@@ -29,6 +30,7 @@ from django.db.models import Q
 from django.utils import timezone
 from PIL import Image, ImageOps
 
+from .adapters import illinois_identity
 from .models import (
     AvailabilitySlot,
     CampusLocation,
@@ -222,18 +224,24 @@ class CampusLocationSuggestionForm(forms.ModelForm):
         return name
 
 
-class LoginForm(AllauthLoginForm):
-    """django-allauth's login form without its "Forgot your password?" link
-    (P1-A5). The host has no mail server, so a reset email could never
-    arrive. Staff can set a new password in Django Admin. The labels say
-    what to type ("Username or email", not allauth's bare "Login"). Wired
-    in with ACCOUNT_FORMS in settings."""
+class StaffLoginForm(AdminAuthenticationForm):
+    """The admin's own password login, for course staff accounts only
+    (quadconnect/urls.py); students have no password and log in with their
+    Illinois account. Each try goes through allauth's failed-login rate limit
+    (5 wrong passwords in 5 minutes per account, 10 a minute per IP), so a
+    password cannot be guessed here by brute force."""
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["password"].help_text = ""
-        self.fields["login"].label = "Username or email"
-        self.fields["remember"].label = "Remember me"
+    def clean(self):
+        username = self.cleaned_data.get("username")
+        password = self.cleaned_data.get("password")
+        if username is not None and password:
+            # Raises "Too many failed login attempts" once over the limit.
+            self.user_cache = get_adapter(self.request).authenticate(
+                self.request, username=username, password=password)
+            if self.user_cache is None:
+                raise self.get_invalid_login_error()
+            self.confirm_login_allowed(self.user_cache)  # staff only
+        return self.cleaned_data
 
 
 def _picks(widget):
@@ -271,9 +279,11 @@ class ProfileForm(forms.ModelForm):
     meet, your interests and when you are free, the wireframes' onboarding
     screens on one page. The same form sets a profile up and edits it.
 
-    The NetID is the one thing typed about the account: the illinois.edu
-    address is made from it. The profile is marked verified only when the
-    account has proved it owns that address (a Google sign-in with it); a
+    The name and the NetID come from the student's University of Illinois
+    login (adapters.illinois_identity): shown, but disabled, so they cannot be
+    changed, and Django ignores any value sent for them. Such a profile is
+    marked verified. The illinois.edu address is made from the NetID. Only an
+    account that has never had an Illinois login (staff) types them, and a
     NetID typed into a form proves nothing.
 
     The photo and the headline are optional. A photo is never kept as sent:
@@ -365,11 +375,17 @@ class ProfileForm(forms.ModelForm):
             for name, day in (("saturday", Weekday.SATURDAY), ("sunday", Weekday.SUNDAY)):
                 self.initial[name] = list(self.instance.availability_slots
                                           .filter(weekday=day).values_list("time_block", flat=True))
-        else:  # setting up: what the account already says (Google gives a name)
+        else:  # setting up: what the account already says
             self.initial["full_name"] = user.get_full_name()
             local, _, domain = user.email.partition("@")
             if domain.lower() == "illinois.edu":
                 self.initial["net_id"] = local.lower()
+        self.identity = illinois_identity(user)
+        if self.identity:  # the university's word, not the student's
+            for name, value in zip(("full_name", "net_id"), self.identity, strict=True):
+                self.initial[name] = value
+                self.fields[name].disabled = True
+                self.fields[name].help_text = "From your Illinois login. It cannot be changed here."
 
     def clean_photo(self):
         upload = self.cleaned_data.get("photo")
@@ -405,8 +421,7 @@ class ProfileForm(forms.ModelForm):
         profile = super().save(commit=False)
         profile.user = self.user
         profile.illinois_email = f"{profile.net_id}@illinois.edu"
-        profile.is_sso_verified = EmailAddress.objects.filter(
-            user=self.user, email__iexact=profile.illinois_email, verified=True).exists()
+        profile.is_sso_verified = self.identity is not None
         profile.onboarding_completed_at = profile.onboarding_completed_at or timezone.now()
         old_photo = profile.photo.name
         if self.cleaned_data.get("photo"):

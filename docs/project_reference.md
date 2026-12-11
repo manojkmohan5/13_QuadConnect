@@ -62,6 +62,7 @@ only through a PR whose head has passed it.
 | Prathamesh Mulay, Manojkumar Mohankumar (P1-A9) | `feature/p1-a9-part2-3` | Parts 2–3 | `README_AI.md`, the request check in `connect/ai_search.py`, `docs/a9_evaluation/` | ✅ DONE — Parts 2 and 3 done 2026-11-08; merged to `main` in PR #16 (2026-11-09), through `feature/p1-a9-part1`; see §9 |
 | Manojkumar Mohankumar (interface) | `feature/rebuild` | the look and layout of every page | `static/`, `connect/templates/`, `templates/account/` | BUILDING — rebuilt 2026-11-11; not pushed; see §9 |
 | Kritika Agrawal (P1-A9) | `feature/p1-a9-part1` | Part 1 | `README_AI.md` Part 1, `match_by_meaning()` and `ModelTimeout` in `connect/ai_search.py`, `docs/a9_part1/` | ✅ DONE — Part 1 done and audited 2026-11-09; merged to `main` in PR #16 (2026-11-09); the demo is on 2026-11-12; see §9 |
+| Manojkumar Mohankumar (interface, QuadPass) | `feat/frontend` | the look of every page | `static/`, `connect/templates/`, `templates/account/` | ✅ DONE — merged to `main` in PR #20 (2026-12-10), with the Illinois login; see §9 |
 
 **Whoever completes a branch:** updating this file is
 **Step 7 of that developer's build task** and a box on their Done
@@ -223,7 +224,8 @@ the same models as a foundation.
 ├── manage.py                      -> quadconnect.settings.development
 ├── db.sqlite3                     COMMITTED since A4 — seed data only
 ├── static/                        (A3) css/quadconnect.css, img/logo.svg, fonts/; (A4) js/charts.js, vendor/vega/;
-│                                  (rebuild) js/site.js, img/ campus photo + CREDITS.txt, vendor/motion/, vendor/lucide/
+│                                  (rebuild) js/site.js, vendor/motion/, vendor/lucide/;
+│                                  (feat/frontend) img/campus/ (6 photos, PD/CC0), fonts/ Unbounded + Plus Jakarta Sans
 ├── templates/                     (A5) account/ (login, sign-up, logout pages), allauth/ (layout)
 ├── staticfiles/                   IGNORED — collectstatic output (production)
 ├── docs/
@@ -273,7 +275,7 @@ the same models as a foundation.
     ├── templates/connect/
     │   ├── base.html              site shell; A3 moved its CSS to static/
     │   ├── entity_list.html       SHARED — model-agnostic list
-    │   ├── _person.html           (rebuild) a student's card; with _weekend.html and _photo_credit.html
+    │   ├── _person.html           (rebuild) a student's card; with _weekend.html (the free-time grid)
     │   └── home.html, *_detail.html, student_search.html, insights.html, api_docs.html, icebreakers.html, reports.html, ...
     └── management/commands/
         ├── seed_demo_data.py      idempotent
@@ -640,6 +642,58 @@ that property when adding checks.
 ## 9. Work log
 
 The running history of what has actually been built. Newest at the top.
+
+### `main` — the Illinois login and QuadPass merged · 2026-12-10 · PR #20
+PR #20 merged `feat/frontend` into `main`. It carried two pieces of work: the University of Illinois
+Microsoft login (`e5ec4f0`, from `feat/login-fixes-ai-refinements`) and the QuadPass interface below. No
+conflicts: `main` had nothing the branch lacked. The CI check passed on the branch head before the merge.
+The live site was not redeployed. Deploying `main` needs `MICROSOFT_CLIENT_ID` and
+`MICROSOFT_CLIENT_SECRET` in PythonAnywhere's `.env`; production refuses to start without them.
+
+### DONE `feat/frontend` - Manojkumar Mohankumar - 2026-12-09
+**Shipped:** the interface drawn again as "QuadPass", on a branch cut from
+`feat/login-fixes-ai-refinements` at `2f6c9e3`. No feature, route, form, model or API changed.
+- **Idea:** a match is a pass to a weekend meetup. That suits one plan a week, not swiping. The signed-out home
+  page shows an example pass (time, place, who, shared interests, a stub to check in with). It then shows the
+  four steps, the two ways to meet, "Ask in plain English", and the safety points. Signed in, the home page
+  opens with a short welcome on Illini blue over a campus photo.
+- **Look:** a warm off-white page lit by soft orange and blue, Illini-blue ink, white cards. A key word in a
+  heading sits on a tilted orange tab (`.hl`). Squad Connect is now a deep orange (`#c2410c`, also in the
+  Matplotlib and Vega-Lite charts), not purple. Friend Connect stays blue.
+- **Logo:** four people in a ring, joined around a spark; flat Illini orange and white on an Illini-blue tile.
+- **Type:** Unbounded (headings, names, figures) and Plus Jakarta Sans (the rest), both variable, SIL OFL 1.1,
+  self-hosted with their licences. Figtree and Bricolage Grotesque are removed.
+- **Photos:** six campus photos in `static/img/campus/`, public domain or CC0, so they need no credit, and
+  none is shown. The old CC BY-SA photo, `CREDITS.txt` and `_photo_credit.html` are removed.
+- **Motion:** as before, one entrance per element, now as it scrolls into view. On the home page the pass
+  settles in place, and its stamp and notes pop in with springs. The pass tilts toward a mouse pointer.
+  Nothing loops; reduced motion turns it all off.
+- **Analytics page:** its section headings use `h2.section`; the selected time window is orange, not green.
+  `.grid-2` is capped at two columns, so a full-width card no longer leaves an empty third column.
+
+**Files changed:** `static/css/quadconnect.css` (rewritten), `static/js/site.js`, `static/img/logo.svg`,
+`static/img/campus/`, `static/fonts/`, `connect/templates/connect/home.html` (rewritten), `base.html`,
+`analytics.html`, `templates/account/login.html` and `logout.html`, the tone comments in `_person.html`,
+`match_detail.html` and `studentprofile_detail.html`, the chart colours and fonts in `connect/charts.py`,
+`connect/analytics.py` and `connect/specs/`, one test (`test_static_files_are_found`), `README.md`, this
+file, notes.txt.
+
+**Checked:** 258 tests pass; ruff clean. A script measured the contrast of every text element on 22 pages at
+1440 and 390 px: no failures. Lighthouse accessibility is 100 on 7 runs (home page signed out and in, login,
+roster, profile, profile form, match). No page scrolls sideways at 320 px. The production build
+(`collectstatic`) and a local copy of CI's smoke test (hashed assets, six scripts on Insights) pass.
+
+**Gotchas:**
+- **`backdrop-filter` traps `position: fixed`.** An ancestor with a backdrop filter becomes the containing
+  block of fixed children, so the mobile tab bar was drawn at the top of the header. Below 960 px the signed-in
+  header has no backdrop filter.
+- **Motion overrides CSS animations.** `site.js` sets `animation: none` on the entrance elements before it
+  animates them. Otherwise the stylesheet's 1.2 s fallback shows lower items, which then blink out and in.
+- **Headless browsers throttle animation frames**, so entrances look slow or unfinished in automated
+  screenshots. Use reduced motion, or wait.
+- **Text on dark tones:** badges over the blue or orange blocks are 95% white with ink text (13:1). White text
+  on the tone gradients is at least 5:1 at their lightest point.
+- **CI:** `deploy.yml` names `feat/frontend` since the last commit before the merge (PR #20).
 
 ### BUILDING `feature/profile-photo` - Manojkumar Mohankumar - 2026-11-12
 **Shipped so far:** an optional photo and headline on a profile, on a branch cut from `feature/matching` at

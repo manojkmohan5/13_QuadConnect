@@ -27,7 +27,7 @@ by static/js/charts.js from the json_script below.
 
   {# ---------------------------------------------------------------- performance #}
   <section aria-labelledby="perf">
-    <h2 id="perf">1. System performance</h2>
+    <h2 class="section" id="perf">1. System performance</h2>
     <div class="grid">
       <div class="card stat"><div class="n">{{ kpis.median|floatformat:2 }} s</div><div class="l">Median latency (model)</div></div>
       <div class="card stat"><div class="n">{{ kpis.p95|floatformat:2 }} s</div><div class="l">95th percentile (model)</div></div>
@@ -56,7 +56,7 @@ by static/js/charts.js from the json_script below.
 
   {# ---------------------------------------------------------------- behaviour #}
   <section aria-labelledby="use">
-    <h2 id="use">2. User behavior</h2>
+    <h2 class="section" id="use">2. User behavior</h2>
     <div class="grid">
       <div class="card stat"><div class="n">{{ kpis.requests }}</div><div class="l">Searches ({{ kpis.per_day|floatformat:1 }} a day)</div></div>
       <div class="card stat"><div class="n">{{ kpis.distinct }}</div><div class="l">Distinct requests</div></div>
@@ -98,7 +98,7 @@ by static/js/charts.js from the json_script below.
 
   {# ---------------------------------------------------------------- cost #}
   <section aria-labelledby="cost">
-    <h2 id="cost">3. Cost</h2>
+    <h2 class="section" id="cost">3. Cost</h2>
     <div class="grid">
       <div class="card stat"><div class="n">${{ kpis.per_1k|floatformat:4 }}</div><div class="l">Per 1,000 searches (all)</div></div>
       <div class="card stat"><div class="n">${{ kpis.total_cost|floatformat:4 }}</div><div class="l">Total in window ({{ kpis.tokens|floatformat:"0g" }} tokens)</div></div>
